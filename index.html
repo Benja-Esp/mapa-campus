@@ -1,0 +1,2294 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Mapa Guía Campus Universitario — Pisos -1 al 5 (V2)</title>
+  <style>
+    :root {
+      --primary: #1d4ed8;
+      --primary-dark: #1e3a8a;
+      --accessible: #059669;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --surface: #ffffff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #e2e8f0;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #fff;
+      padding: 0.75rem 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.2);
+      width: 100%;
+    }
+    header h1 { font-size: 1.02rem; font-weight: 700; }
+    header span { font-size: 0.75rem; color: #93c5fd; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 365px minmax(0, 1fr);
+      gap: 1rem;
+      padding: 1rem;
+      max-width: 1580px;
+      width: 100%;
+      margin: 0 auto;
+      flex: 1;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 0.6rem;
+        gap: 0.75rem;
+      }
+    }
+
+    .panel, .map-container {
+      min-width: 0;
+      width: 100%;
+      background: var(--surface);
+      border-radius: 14px;
+      padding: 0.9rem;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+      height: fit-content;
+    }
+
+    .step-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--primary);
+      margin-bottom: 0.3rem;
+      display: block;
+    }
+
+    .entrance-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; }
+    .entrance-btn {
+      border: 2px solid var(--border);
+      background: #f8fafc;
+      border-radius: 10px;
+      padding: 0.55rem 0.4rem;
+      cursor: pointer;
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.8rem;
+      color: var(--text);
+      transition: all 0.15s ease;
+    }
+    .entrance-btn.active {
+      border-color: var(--primary);
+      background: #eff6ff;
+      color: var(--primary-dark);
+      box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.15);
+    }
+    .entrance-btn small { display: block; font-weight: 500; font-size: 0.68rem; color: var(--muted); margin-top: 2px; }
+
+    .search-box { position: relative; width: 100%; }
+    .search-box input {
+      width: 100%;
+      padding: 0.7rem 0.8rem;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      font-size: 16px;
+      outline: none;
+    }
+    .search-box input:focus { border-color: var(--primary); }
+
+    /* M3: Ayuda fija permanente debajo del buscador (H4 / C-03) */
+    .search-helper {
+      margin-top: 0.35rem;
+      font-size: 0.74rem;
+      color: #475569;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 0.38rem 0.55rem;
+      line-height: 1.35;
+    }
+    .search-helper strong { color: var(--primary-dark); }
+
+    .autocomplete-list {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      max-height: 260px;
+      overflow-y: auto;
+      z-index: 40;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.16);
+      display: none;
+    }
+    .autocomplete-item {
+      padding: 0.65rem 0.85rem;
+      cursor: pointer;
+      border-bottom: 1px solid #f1f5f9;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+      gap: 0.5rem;
+    }
+    .autocomplete-item:hover { background: #eff6ff; }
+    .autocomplete-item span { font-size: 0.73rem; color: var(--muted); text-align: right; white-space: nowrap; }
+
+    .toggle-box {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      padding: 0.65rem;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .toggle-box input { width: 20px; height: 20px; accent-color: var(--accessible); cursor: pointer; flex-shrink: 0; }
+    .toggle-box div strong { font-size: 0.84rem; color: #065f46; display: block; }
+    .toggle-box div small { font-size: 0.72rem; color: #047857; }
+
+    .btn-row { display: flex; gap: 0.45rem; width: 100%; }
+    .btn-primary {
+      flex: 1;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 0.78rem;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .btn-clear {
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.78rem 0.85rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: none;
+      white-space: nowrap;
+    }
+    .btn-clear.visible { display: inline-flex; align-items: center; justify-content: center; }
+
+    /* M1: Refuerzo visual de alta visibilidad para advertencias y notas previas (H1) */
+    .alert-box {
+      background: #fee2e2;
+      border: 2px solid #dc2626;
+      border-left: 7px solid #b91c1c;
+      color: #7f1d1d;
+      padding: 0.9rem;
+      border-radius: 10px;
+      font-size: 0.87rem;
+      font-weight: 600;
+      line-height: 1.45;
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.16);
+      display: none;
+      gap: 0.6rem;
+      align-items: flex-start;
+    }
+    .alert-box.visible { display: flex; }
+
+    .note-box {
+      background: #fef3c7;
+      border: 2px solid #f59e0b;
+      border-left: 7px solid #d97706;
+      color: #78350f;
+      padding: 0.85rem;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      line-height: 1.45;
+      box-shadow: 0 4px 12px rgba(217, 119, 6, 0.16);
+      display: none;
+      gap: 0.55rem;
+      align-items: flex-start;
+    }
+    .note-box.visible { display: flex; }
+    .warn-icon {
+      font-size: 1.2rem;
+      line-height: 1.2;
+      flex-shrink: 0;
+    }
+
+    .result-card {
+      border-radius: 10px;
+      padding: 0.85rem;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      display: none;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .result-card.visible { display: flex; }
+    .badge-row { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+      background: #dbeafe;
+      color: var(--primary-dark);
+    }
+    .badge.acc { background: #d1fae5; color: #065f46; }
+    .badge.floor { background: #fef3c7; color: #92400e; }
+
+    .steps-list { padding-left: 1.15rem; font-size: 0.82rem; line-height: 1.45; color: #334155; }
+    .steps-list li { margin-bottom: 0.35rem; }
+
+    .selector-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      padding-bottom: 0.6rem;
+      border-bottom: 1px solid #e2e8f0;
+      width: 100%;
+    }
+
+    /* M2: Banner contextual de inicio de ruta y cambio de piso (H2 / C-01) */
+    .multifloor-banner {
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      background: #eff6ff;
+      border: 1.5px solid #93c5fd;
+      border-left: 5px solid var(--primary);
+      border-radius: 10px;
+      padding: 0.55rem 0.75rem;
+      font-size: 0.79rem;
+      color: #1e3a8a;
+    }
+    .multifloor-banner.visible { display: flex; }
+    .btn-switch-stage {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 0.4rem 0.7rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-switch-stage:hover { background: var(--primary-dark); }
+
+    .floor-tabs {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+      gap: 0.3rem;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 10px;
+      width: 100%;
+    }
+    /* M3: Compactación horizontal deslizable en móvil cuando se exploran todos los pisos (H3 / C-04) */
+    @media (max-width: 700px) {
+      .floor-tabs {
+        display: flex;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+      }
+      .floor-btn {
+        flex: 0 0 auto;
+        padding: 0.45rem 0.65rem;
+        white-space: nowrap;
+      }
+    }
+    .floor-btn {
+      border: none;
+      background: transparent;
+      padding: 0.42rem 0.3rem;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 0.71rem;
+      color: #334155;
+      cursor: pointer;
+      text-align: center;
+    }
+    .floor-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 1px 4px rgba(29, 78, 216, 0.25);
+    }
+    .floor-btn.hidden { display: none; }
+
+    .building-tabs {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+      gap: 0.35rem;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 10px;
+      width: 100%;
+    }
+    .bldg-btn {
+      border: none;
+      background: transparent;
+      padding: 0.45rem 0.5rem;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.76rem;
+      color: #475569;
+      cursor: pointer;
+      text-align: center;
+    }
+    .bldg-btn.active {
+      background: #ffffff;
+      color: var(--primary-dark);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    }
+    .bldg-btn.hidden { display: none; }
+
+    .legend {
+      display: flex;
+      gap: 0.65rem;
+      font-size: 0.71rem;
+      color: #475569;
+      flex-wrap: wrap;
+    }
+    .legend span { display: flex; align-items: center; gap: 4px; font-weight: 600; }
+    .swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex-shrink: 0; }
+
+    .map-viewport {
+      position: relative;
+      width: 100%;
+      height: 62vh;
+      min-height: 380px;
+      max-height: 780px;
+      background: #e2e8f0;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      overflow: hidden;
+      touch-action: none;
+      cursor: grab;
+    }
+    .map-viewport:active { cursor: grabbing; }
+
+    svg#campusMap {
+      width: 100%;
+      height: 100%;
+      display: block;
+      user-select: none;
+    }
+
+    .zoom-controls {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 20;
+    }
+    .zoom-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: rgba(255, 255, 255, 0.95);
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 1.1rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.14);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @keyframes dashMove { to { stroke-dashoffset: -28; } }
+    .animated-route {
+      stroke-dasharray: 10 4;
+      animation: dashMove 0.75s linear infinite;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Mapa Guía Campus Universitario</h1>
+    <span>Manuel Montt · Edificio Central · Miguel Claro (Pisos -1 al 5)</span>
+  </div>
+  <span id="viewStatusBadge">Vista: Piso 1 — Campus Completo</span>
+</header>
+
+<div class="layout">
+  <aside class="panel">
+    <div>
+      <span class="step-label">1. ¿Por qué entrada ingresas?</span>
+      <div class="entrance-grid">
+        <button type="button" class="entrance-btn active" id="btnEntMM" onclick="selectEntrance('MM')">
+          Entrada Manuel Montt
+          <small>Extremo Sur (Ed. A)</small>
+        </button>
+        <button type="button" class="entrance-btn" id="btnEntMC" onclick="selectEntrance('MC')">
+          Entrada Miguel Claro
+          <small>Extremo Norte (Ed. C)</small>
+        </button>
+      </div>
+    </div>
+
+    <div>
+      <span class="step-label">2. Busca tu sala o dependencia</span>
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Ej. MALI305, IMPRESORAS, MNSR402, MCSR501..." autocomplete="off" />
+        <div class="autocomplete-list" id="autocompleteList"></div>
+      </div>
+      <!-- M3: Ayuda fija permanente debajo del buscador -->
+      <div class="search-helper">
+        <strong>¿Qué puedes buscar?</strong> Códigos de sala con o sin guion (ej. <code>MALI305</code>, <code>MCSR-307</code>) o servicios (<code>IMPRESORAS</code>, <code>BIBLIOTECA</code>, <code>BAÑO</code>, <code>CAFETERIA</code>).
+      </div>
+    </div>
+
+    <label class="toggle-box" for="accessibleToggle">
+      <input type="checkbox" id="accessibleToggle" onchange="recalculateIfSelected()" />
+      <div>
+        <strong>Ruta Accesible (Silla de ruedas)</strong>
+        <small>Usa ascensores y rampas; bloquea tramos con escaleras</small>
+      </div>
+    </label>
+
+    <div class="btn-row">
+      <button type="button" class="btn-primary" onclick="triggerRouteFromInput()">Iniciar Recorrido</button>
+      <button type="button" class="btn-clear" id="btnClearRoute" onclick="clearRoute()">Explorar Todo</button>
+    </div>
+
+    <!-- M1: Alerta de alta visibilidad -->
+    <div class="alert-box" id="accessAlert"></div>
+
+    <div class="result-card" id="resultCard">
+      <div class="badge-row" id="resultBadges"></div>
+      <h3 id="resultTitle" style="font-size: 0.98rem;"></h3>
+      <p id="resultDesc" style="font-size: 0.82rem; color: #475569;"></p>
+      <!-- M1: Nota previa destacada con ícono -->
+      <div class="note-box" id="specialNoteBox"></div>
+      <hr style="border: none; border-top: 1px solid #e2e8f0;" />
+      <strong style="font-size: 0.75rem; text-transform: uppercase; color: var(--primary-dark);">Indicaciones paso a paso:</strong>
+      <ol class="steps-list" id="resultSteps"></ol>
+    </div>
+  </aside>
+
+  <main class="map-container">
+    <div class="selector-bar">
+      <!-- M2: Banner contextual de inicio de ruta y cambio rápido de piso -->
+      <div class="multifloor-banner" id="routeContextBanner">
+        <span id="routeContextText"></span>
+        <button type="button" class="btn-switch-stage" id="btnSwitchStage" onclick="toggleRouteStage()"></button>
+      </div>
+
+      <!-- SELECTOR DE NIVEL / PISO (FILTRADO DINÁMICAMENTE POR RUTA ACTIVA) -->
+      <div class="floor-tabs" id="floorTabsRow">
+        <button class="floor-btn active" data-floor="P1" onclick="switchFloor('P1')">Piso 1</button>
+        <button class="floor-btn" data-floor="P2_MM_CEN" onclick="switchFloor('P2_MM_CEN')">Piso 2 MM/Cen</button>
+        <button class="floor-btn" data-floor="P2_MC" onclick="switchFloor('P2_MC')">Piso 2 M. Claro</button>
+        <button class="floor-btn" data-floor="P3_MM_CEN" onclick="switchFloor('P3_MM_CEN')">Piso 3 MM/Cen</button>
+        <button class="floor-btn" data-floor="P3_MC" onclick="switchFloor('P3_MC')">Piso 3 M. Claro</button>
+        <button class="floor-btn" data-floor="P4_MM" onclick="switchFloor('P4_MM')">Piso 4 M. Montt</button>
+        <button class="floor-btn" data-floor="P4_MC" onclick="switchFloor('P4_MC')">Piso 4 M. Claro</button>
+        <button class="floor-btn" data-floor="P5_MM" onclick="switchFloor('P5_MM')">Piso 5 M. Montt</button>
+        <button class="floor-btn" data-floor="P5_MC" onclick="switchFloor('P5_MC')">Piso 5 M. Claro</button>
+        <button class="floor-btn" data-floor="M1_MM" onclick="switchFloor('M1_MM')">-1 M. Montt</button>
+        <button class="floor-btn" data-floor="M1_CEN" onclick="switchFloor('M1_CEN')">-1 Central</button>
+        <button class="floor-btn" data-floor="M1_MC" onclick="switchFloor('M1_MC')">-1 M. Claro</button>
+      </div>
+
+      <!-- SELECTOR DE EDIFICIO EN PISOS COMBINADOS -->
+      <div class="building-tabs" id="bldgTabsRow">
+        <button class="bldg-btn active" data-view="ALL" onclick="setCameraView('ALL')">Vista Completa</button>
+        <button class="bldg-btn" data-view="MM" onclick="setCameraView('MM')">Manuel Montt</button>
+        <button class="bldg-btn" data-view="CENTRAL" onclick="setCameraView('CENTRAL')">Ed. Central</button>
+        <button class="bldg-btn" data-view="MC" onclick="setCameraView('MC')">Miguel Claro</button>
+      </div>
+
+      <div class="legend">
+        <span><i class="swatch" style="background:#dbeafe; border:1px solid #2563eb;"></i> Salas / Biblioteca</span>
+        <span><i class="swatch" style="background:#fef08a; border:1px solid #ca8a04;"></i> Escaleras</span>
+        <span><i class="swatch" style="background:#bbf7d0; border:1px solid #059669;"></i> Ascensores / Rampa SR</span>
+        <span><i class="swatch" style="background:#ffe4e6; border:1px solid #e11d48;"></i> Carpa / Zona Estudiantes</span>
+        <span><i class="swatch" style="background:#475569;"></i> Muro / Restringido</span>
+      </div>
+    </div>
+
+    <div class="map-viewport" id="mapViewport">
+      <svg id="campusMap" viewBox="0 0 1650 2920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="zoom-controls">
+        <button type="button" class="zoom-btn" title="Acercar" onclick="zoomBy(0.78)">+</button>
+        <button type="button" class="zoom-btn" title="Alejar" onclick="zoomBy(1.28)">−</button>
+        <button type="button" class="zoom-btn" title="Restaurar vista" style="font-size:0.75rem;" onclick="resetCurrentFloorView()">1:1</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+/* ============================================================================
+   BASE DE DATOS COMPLETA DE DESTINOS (PISOS -1 AL 5)
+   ============================================================================ */
+const SALAS = [
+  // ==================== PISO 1: EDIFICIO A (MANUEL MONTT) ====================
+  { codigo: "SALUD-MENTAL",         nombre: "Oficinas Salud Mental y más",   piso: "P1",        edificio: "MM",      x: 460,  y: 2650, accesible: true,  descripcion: "Piso 1 Manuel Montt, acceso por el extremo superior izquierdo del corredor." },
+  { codigo: "SALA-AYUDA",           nombre: "Sala de Ayuda",                 piso: "P1",        edificio: "MM",      x: 950,  y: 2745, accesible: true,  descripcion: "Piso 1 Manuel Montt, acceso superior junto al pasillo de Bajada Silla de Ruedas." },
+  { codigo: "ENFERMERIA",           nombre: "Enfermería",                    piso: "P1",        edificio: "MM",      x: 525,  y: 2505, accesible: true,  descripcion: "Piso 1 Manuel Montt, bloque interior izquierdo junto a escaleras grandes a -1." },
+  { codigo: "SALA-PROFES",          nombre: "Sala de Profesores",            piso: "P1",        edificio: "MM",      x: 525,  y: 2410, accesible: true,  descripcion: "Piso 1 Manuel Montt, inmediatamente al norte de Enfermería." },
+  { codigo: "CAFETERIA-MM",         nombre: "Cafetería Entrada M. Montt",    piso: "P1",        edificio: "MM",      x: 900,  y: 2515, accesible: true,  descripcion: "Piso 1 Manuel Montt, costado derecho del corredor interior." },
+  { codigo: "SALA-CONSULTAS",       nombre: "Sala de Consultas",             piso: "P1",        edificio: "MM",      x: 860,  y: 2340, accesible: true,  descripcion: "Piso 1 Manuel Montt, acceso por el corredor interior sur-oriente de la sala." },
+  { codigo: "CARPA-EST-MM",         nombre: "Carpa Estudiantes (M. Montt)",  piso: "P1",        edificio: "MM",      x: 1215, y: 1965, accesible: true,  descripcion: "Acceso a Carpa de Estudiantes (Edificio Manuel Montt), extremo oriente." },
+
+  // ==================== PISO 1: EDIFICIO B (CENTRAL) ====================
+  { codigo: "BANO-MUJERES",         nombre: "Baño Mujeres (Piso 1)",         piso: "P1",        edificio: "CENTRAL", x: 875,  y: 1743, accesible: true,  descripcion: "Piso 1 Edificio Central, extremo sur del costado derecho." },
+  { codigo: "BANO-HOMBRES",         nombre: "Baño Hombres (Piso 1)",         piso: "P1",        edificio: "CENTRAL", x: 875,  y: 1611, accesible: true,  descripcion: "Piso 1 Edificio Central, junto a Baño Mujeres y Sala MARS-101." },
+  { codigo: "MARS-101",             nombre: "Sala MARS-101",                 piso: "P1",        edificio: "CENTRAL", x: 875,  y: 1491, accesible: true,  descripcion: "Piso 1 Edificio Central, primera sala en fila sobre el corredor central." },
+  { codigo: "MARS-102",             nombre: "Sala MARS-102",                 piso: "P1",        edificio: "CENTRAL", x: 875,  y: 1386, accesible: true,  descripcion: "Piso 1 Edificio Central, segunda sala en fila." },
+  { codigo: "MARS-103",             nombre: "Sala MARS-103",                 piso: "P1",        edificio: "CENTRAL", x: 875,  y: 1276, accesible: true,  descripcion: "Piso 1 Edificio Central, tercera sala (tramo medio)." },
+  { codigo: "MARS-104",             nombre: "Sala MARS-104",                 piso: "P1",        edificio: "CENTRAL", x: 875,  y: 1166, accesible: true,  descripcion: "Piso 1 Edificio Central, cuarta sala en fila." },
+  { codigo: "MARS-105",             nombre: "Sala MARS-105",                 piso: "P1",        edificio: "CENTRAL", x: 875,  y: 1045, accesible: true,  descripcion: "Piso 1 Edificio Central, última sala de la fila norte." },
+  { codigo: "CARPA-EST-CEN",        nombre: "Carpa Estudiantes (Central)",   piso: "P1",        edificio: "CENTRAL", x: 745,  y: 1325, accesible: true,  descripcion: "Acceso a Carpa Estudiantes del Piso 1 Edificio Central, frente al corredor principal." },
+  { codigo: "CAFETERIA-CASTANO",    nombre: "Cafetería Castaño",             piso: "P1",        edificio: "CENTRAL", x: 205,  y: 920,  accesible: true,  descripcion: "Piso 1 Edificio Central (sector norte), acceso rodeando los muros divisorios por la Bajada Silla de Ruedas." },
+
+  // ==================== PISO 1: EDIFICIO C (MIGUEL CLARO) ====================
+  { codigo: "CAFETERIA-MC",         nombre: "Cafetería Miguel Claro",        piso: "P1",        edificio: "MC",      x: 920,  y: 603,  accesible: true,  descripcion: "Piso 1 Miguel Claro, sector sur-oriente." },
+  { codigo: "TALLER-4",             nombre: "Sala de Talleres (Sur-Baja)",   piso: "P1",        edificio: "MC",      x: 915,  y: 495,  accesible: true,  descripcion: "Piso 1 Miguel Claro, cuarta sala de talleres sobre el corredor oriente." },
+  { codigo: "TALLER-3",             nombre: "Sala de Talleres (Sur-Alta)",   piso: "P1",        edificio: "MC",      x: 915,  y: 385,  accesible: true,  descripcion: "Piso 1 Miguel Claro, tercera sala de talleres sobre el corredor oriente." },
+  { codigo: "TALLER-2",             nombre: "Sala de Talleres (Norte-Baja)", piso: "P1",        edificio: "MC",      x: 915,  y: 195,  accesible: true,  descripcion: "Piso 1 Miguel Claro, segunda sala de talleres sobre el corredor oriente." },
+  { codigo: "TALLER-1",             nombre: "Sala de Talleres (Norte-Alta)", piso: "P1",        edificio: "MC",      x: 915,  y: 85,   accesible: true,  descripcion: "Piso 1 Miguel Claro, primera sala de talleres junto al acceso norte." },
+  { codigo: "ZONA-EST-MC",          nombre: "Zona Estudiantes Miguel Claro", piso: "P1",        edificio: "MC",      x: 680,  y: 330,  accesible: true,  descripcion: "Zona Estudiantes Piso 1 Miguel Claro (acceso norte desde torniquetes y acceso sur desde Central)." },
+
+  // ==================== PISO 2: MANUEL MONTT + EDIFICIO CENTRAL (OX=800, OY=1160) ====================
+  { codigo: "OFICINAS-MM-P2",       nombre: "Oficinas Manuel Montt (Piso 2)",piso: "P2_MM_CEN", edificio: "MM",      x: 885,  y: 1620, accesible: true,  descripcion: "Piso 2 Manuel Montt, acceso por el corredor izquierdo." },
+  { codigo: "MNSR-201",             nombre: "Sala MNSR-201",                 piso: "P2_MM_CEN", edificio: "MM",      x: 1415, y: 1680, accesible: true,  descripcion: "Piso 2 Manuel Montt, costado derecho junto al hall de ascensores." },
+  { codigo: "MNSR-202",             nombre: "Sala MNSR-202",                 piso: "P2_MM_CEN", edificio: "MM",      x: 1415, y: 1600, accesible: true,  descripcion: "Piso 2 Manuel Montt, costado derecho tramo medio." },
+  { codigo: "MNSR-203",             nombre: "Sala MNSR-203",                 piso: "P2_MM_CEN", edificio: "MM",      x: 1415, y: 1520, accesible: true,  descripcion: "Piso 2 Manuel Montt, costado derecho junto a Escalera Cafetería." },
+  { codigo: "BIBLIOTECA",           nombre: "Biblioteca Central",            piso: "P2_MM_CEN", edificio: "MM",      x: 1380, y: 1395, accesible: true,  descripcion: "Piso 2, cuenta con acceso sur desde Manuel Montt y acceso lateral desde Edificio Central." },
+
+  { codigo: "BANO-MUJERES-P2",      nombre: "Baño Mujeres (Piso 2 Central)", piso: "P2_MM_CEN", edificio: "CENTRAL", x: 1245, y: 850,  accesible: true,  descripcion: "Piso 2 Edificio Central, extremo sur de la fila derecha." },
+  { codigo: "BANO-HOMBRES-P2",      nombre: "Baño Hombres (Piso 2 Central)", piso: "P2_MM_CEN", edificio: "CENTRAL", x: 1245, y: 770,  accesible: true,  descripcion: "Piso 2 Edificio Central, junto a Sala MALI-201." },
+  { codigo: "MALI-201",             nombre: "Sala MALI-201",                 piso: "P2_MM_CEN", edificio: "CENTRAL", x: 1245, y: 690,  accesible: true,  descripcion: "Piso 2 Edificio Central, primera sala en fila sobre el corredor principal." },
+  { codigo: "MALI-202",             nombre: "Sala MALI-202",                 piso: "P2_MM_CEN", edificio: "CENTRAL", x: 1245, y: 610,  accesible: true,  descripcion: "Piso 2 Edificio Central, segunda sala en fila." },
+  { codigo: "MALI-203",             nombre: "Sala MALI-203",                 piso: "P2_MM_CEN", edificio: "CENTRAL", x: 1245, y: 530,  accesible: true,  descripcion: "Piso 2 Edificio Central, tercera sala en fila." },
+  { codigo: "MALI-204",             nombre: "Sala MALI-204",                 piso: "P2_MM_CEN", edificio: "CENTRAL", x: 1245, y: 450,  accesible: true,  descripcion: "Piso 2 Edificio Central, cuarta sala en fila (cercana a escalera Castaño)." },
+  { codigo: "MALI-205",             nombre: "Sala MALI-205",                 piso: "P2_MM_CEN", edificio: "CENTRAL", x: 1245, y: 370,  accesible: true,  descripcion: "Piso 2 Edificio Central, quinta sala en fila (cercana a escalera Castaño)." },
+  { codigo: "MALI-206",             nombre: "Sala MALI-206",                 piso: "P2_MM_CEN", edificio: "CENTRAL", x: 1245, y: 290,  accesible: true,  descripcion: "Piso 2 Edificio Central, extremo norte de la fila derecha (cercana a escalera Castaño)." },
+  { codigo: "MALI-207",             nombre: "Sala MALI-207",                 piso: "P2_MM_CEN", edificio: "CENTRAL", x: 1000, y: 205,  accesible: true,  descripcion: "Piso 2 Edificio Central, sala superior en el extremo norte." },
+  { codigo: "MALI-208",             nombre: "Sala MALI-208",                 piso: "P2_MM_CEN", edificio: "CENTRAL", x: 690,  y: 325,  accesible: true,  descripcion: "Piso 2 Edificio Central, ala norte antes de las escaleras pequeñas." },
+  { codigo: "IMPRESORAS",           nombre: "Impresoras (Piso 2 Central)",   piso: "P2_MM_CEN", edificio: "CENTRAL", x: 715,  y: 375,  accesible: true,  descripcion: "Zona de impresoras en el pasillo norte del Piso 2 Edificio Central, frente a Sala MALI-208.", nota: "<strong>AVISO IMPORTANTE ANTES DE IMPRIMIR:</strong> Primero debes ir a la <strong>Sala de Computadores para Imprimir</strong> en el <strong>3.er piso</strong> del Edificio Central para enviar tu archivo a la cola de impresión." },
+
+  { codigo: "OFICINA-INFORMATICA",  nombre: "Oficina Informática (Piso 2)",  piso: "P2_MM_CEN", edificio: "CENTRAL", x: 490,  y: 325,  accesible: false, descripcion: "Piso 2 Edificio Central, pasada la escalera pequeña (sin acceso nivelado en silla de ruedas)." },
+  { codigo: "MALI-209",             nombre: "Sala MALI-209",                 piso: "P2_MM_CEN", edificio: "CENTRAL", x: 370,  y: 325,  accesible: false, descripcion: "Piso 2 Edificio Central, pasada la escalera pequeña." },
+  { codigo: "MALI-210",             nombre: "Sala MALI-210",                 piso: "P2_MM_CEN", edificio: "CENTRAL", x: 230,  y: 325,  accesible: false, descripcion: "Piso 2 Edificio Central, extremo norponiente pasada la escalera pequeña." },
+  { codigo: "OFICINA-MATERIALES-P2",nombre: "Oficina de Materiales (Piso 2)",piso: "P2_MM_CEN", edificio: "CENTRAL", x: 165,  y: 360,  accesible: false, descripcion: "Piso 2 Edificio Central, extremo poniente pasada la escalera pequeña." },
+
+  // ==================== PISO 2: MIGUEL CLARO ====================
+  { codigo: "BANO-MUJERES-MC-P2",   nombre: "Baño Mujeres (Piso 2 M. Claro)",piso: "P2_MC",     edificio: "MC",      x: 575,  y: 135,  accesible: true,  descripcion: "Piso 2 Miguel Claro, extremo nororiente." },
+  { codigo: "MCSR-204",             nombre: "Sala MCSR-204",                 piso: "P2_MC",     edificio: "MC",      x: 225,  y: 290,  accesible: true,  descripcion: "Piso 2 Miguel Claro, sala norte sobre el corredor principal." },
+  { codigo: "MCSR-203",             nombre: "Sala MCSR-203",                 piso: "P2_MC",     edificio: "MC",      x: 225,  y: 470,  accesible: true,  descripcion: "Piso 2 Miguel Claro, segunda sala sobre el corredor principal." },
+  { codigo: "MCSR-202",             nombre: "Sala MCSR-202",                 piso: "P2_MC",     edificio: "MC",      x: 225,  y: 650,  accesible: true,  descripcion: "Piso 2 Miguel Claro, tercera sala sobre el corredor principal." },
+  { codigo: "MCSR-201",             nombre: "Sala MCSR-201",                 piso: "P2_MC",     edificio: "MC",      x: 225,  y: 830,  accesible: true,  descripcion: "Piso 2 Miguel Claro, sala sur junto a ascensores." },
+  { codigo: "BANO-HOMBRES-MC-P2",   nombre: "Baño Hombres (Piso 2 M. Claro)",piso: "P2_MC",     edificio: "MC",      x: 575,  y: 985,  accesible: true,  descripcion: "Piso 2 Miguel Claro, extremo suroriente pasando ascensores." },
+
+  // ==================== PISO 3: MANUEL MONTT + EDIFICIO CENTRAL (OX=800, OY=1160) ====================
+  { codigo: "MNSR-301",             nombre: "Sala MNSR-301",                 piso: "P3_MM_CEN", edificio: "MM",      x: 1415, y: 1680, accesible: true,  descripcion: "Piso 3 Manuel Montt, costado derecho junto al hall de ascensores." },
+  { codigo: "MNSR-302",             nombre: "Sala MNSR-302",                 piso: "P3_MM_CEN", edificio: "MM",      x: 1415, y: 1600, accesible: true,  descripcion: "Piso 3 Manuel Montt, costado derecho tramo medio." },
+  { codigo: "MNSR-303",             nombre: "Sala MNSR-303",                 piso: "P3_MM_CEN", edificio: "MM",      x: 1415, y: 1520, accesible: true,  descripcion: "Piso 3 Manuel Montt, costado derecho junto a Escalera Cafetería." },
+
+  { codigo: "BANO-MUJERES-P3",      nombre: "Baño Mujeres (Piso 3 Central)", piso: "P3_MM_CEN", edificio: "CENTRAL", x: 1245, y: 850,  accesible: false, descripcion: "Piso 3 Edificio Central, extremo sur de la fila derecha." },
+  { codigo: "BANO-HOMBRES-P3",      nombre: "Baño Hombres (Piso 3 Central)", piso: "P3_MM_CEN", edificio: "CENTRAL", x: 1245, y: 770,  accesible: false, descripcion: "Piso 3 Edificio Central, junto a Sala MALI-301." },
+  { codigo: "MALI-301",             nombre: "Sala MALI-301",                 piso: "P3_MM_CEN", edificio: "CENTRAL", x: 1245, y: 690,  accesible: false, descripcion: "Piso 3 Edificio Central, primera sala en fila sobre el corredor principal." },
+  { codigo: "MALI-302",             nombre: "Sala MALI-302",                 piso: "P3_MM_CEN", edificio: "CENTRAL", x: 1245, y: 610,  accesible: false, descripcion: "Piso 3 Edificio Central, segunda sala en fila." },
+  { codigo: "MALI-303",             nombre: "Sala MALI-303",                 piso: "P3_MM_CEN", edificio: "CENTRAL", x: 1245, y: 530,  accesible: false, descripcion: "Piso 3 Edificio Central, tercera sala en fila." },
+  { codigo: "MALI-304",             nombre: "Sala MALI-304",                 piso: "P3_MM_CEN", edificio: "CENTRAL", x: 1245, y: 450,  accesible: false, descripcion: "Piso 3 Edificio Central, cuarta sala en fila." },
+  { codigo: "MALI-305",             nombre: "Sala MALI-305",                 piso: "P3_MM_CEN", edificio: "CENTRAL", x: 1245, y: 370,  accesible: false, descripcion: "Piso 3 Edificio Central, quinta sala en fila." },
+  { codigo: "MALI-306",             nombre: "Sala MALI-306",                 piso: "P3_MM_CEN", edificio: "CENTRAL", x: 1245, y: 290,  accesible: false, descripcion: "Piso 3 Edificio Central, extremo norte de la fila derecha." },
+  { codigo: "MALI-307",             nombre: "Sala MALI-307",                 piso: "P3_MM_CEN", edificio: "CENTRAL", x: 1000, y: 205,  accesible: false, descripcion: "Piso 3 Edificio Central, sala superior en el extremo norte." },
+  { codigo: "COMPUTADORES-IMPRIMIR",nombre: "Sala de Computadores para Imprimir",piso:"P3_MM_CEN",edificio:"CENTRAL", x: 735,  y: 325,  accesible: false, descripcion: "Piso 3 Edificio Central, extremo norponiente. Aquí se envían los documentos antes de bajar a imprimir al Piso 2." },
+
+  // ==================== PISO 3: MIGUEL CLARO ====================
+  { codigo: "BANO-MUJERES-MC-P3",   nombre: "Baño Mujeres (Piso 3 M. Claro)",piso: "P3_MC",     edificio: "MC",      x: 580,  y: 165,  accesible: true,  descripcion: "Piso 3 Miguel Claro, extremo nororiente." },
+  { codigo: "MCSR-307",             nombre: "Sala MCSR-307",                 piso: "P3_MC",     edificio: "MC",      x: 325,  y: 310,  accesible: true,  descripcion: "Piso 3 Miguel Claro, costado izquierdo tramo norte." },
+  { codigo: "MCSR-308",             nombre: "Sala MCSR-308",                 piso: "P3_MC",     edificio: "MC",      x: 515,  y: 310,  accesible: true,  descripcion: "Piso 3 Miguel Claro, costado derecho tramo norte." },
+  { codigo: "MCSR-305",             nombre: "Sala MCSR-305",                 piso: "P3_MC",     edificio: "MC",      x: 325,  y: 510,  accesible: true,  descripcion: "Piso 3 Miguel Claro, costado izquierdo tramo medio-alto." },
+  { codigo: "MCSR-306",             nombre: "Sala MCSR-306",                 piso: "P3_MC",     edificio: "MC",      x: 515,  y: 510,  accesible: true,  descripcion: "Piso 3 Miguel Claro, costado derecho tramo medio-alto." },
+  { codigo: "MCSR-303",             nombre: "Sala MCSR-303",                 piso: "P3_MC",     edificio: "MC",      x: 325,  y: 710,  accesible: true,  descripcion: "Piso 3 Miguel Claro, costado izquierdo tramo medio-bajo." },
+  { codigo: "MCSR-304",             nombre: "Sala MCSR-304",                 piso: "P3_MC",     edificio: "MC",      x: 515,  y: 710,  accesible: true,  descripcion: "Piso 3 Miguel Claro, costado derecho tramo medio-bajo." },
+  { codigo: "MCSR-301",             nombre: "Sala MCSR-301",                 piso: "P3_MC",     edificio: "MC",      x: 325,  y: 910,  accesible: true,  descripcion: "Piso 3 Miguel Claro, costado izquierdo tramo sur." },
+  { codigo: "MCSR-302",             nombre: "Sala MCSR-302",                 piso: "P3_MC",     edificio: "MC",      x: 515,  y: 910,  accesible: true,  descripcion: "Piso 3 Miguel Claro, costado derecho tramo sur." },
+  { codigo: "BANO-HOMBRES-MC-P3",   nombre: "Baño Hombres (Piso 3 M. Claro)",piso: "P3_MC",     edificio: "MC",      x: 580,  y: 1145, accesible: true,  descripcion: "Piso 3 Miguel Claro, extremo suroriente." },
+
+  // ==================== PISO 4: MANUEL MONTT ====================
+  { codigo: "MNSR-401",             nombre: "Sala MNSR-401",                 piso: "P4_MM",     edificio: "MM",      x: 615,  y: 520,  accesible: true,  descripcion: "Piso 4 Manuel Montt, costado derecho junto al hall de ascensores." },
+  { codigo: "MNSR-402",             nombre: "Sala MNSR-402",                 piso: "P4_MM",     edificio: "MM",      x: 615,  y: 440,  accesible: true,  descripcion: "Piso 4 Manuel Montt, costado derecho tramo medio." },
+  { codigo: "MNSR-403",             nombre: "Sala MNSR-403",                 piso: "P4_MM",     edificio: "MM",      x: 615,  y: 360,  accesible: true,  descripcion: "Piso 4 Manuel Montt, costado derecho junto a Escalera Cafetería." },
+  { codigo: "MNSR-404",             nombre: "Sala MNSR-404",                 piso: "P4_MM",     edificio: "MM",      x: 725,  y: 210,  accesible: true,  descripcion: "Piso 4 Manuel Montt, extremo nororiente." },
+  { codigo: "MNSR-405",             nombre: "Sala MNSR-405",                 piso: "P4_MM",     edificio: "MM",      x: 670,  y: 185,  accesible: true,  descripcion: "Piso 4 Manuel Montt, ala norte frente al pasillo superior." },
+  { codigo: "MNSR-406",             nombre: "Sala MNSR-406",                 piso: "P4_MM",     edificio: "MM",      x: 570,  y: 185,  accesible: true,  descripcion: "Piso 4 Manuel Montt, ala norte tramo medio-oriente." },
+  { codigo: "MNSR-407",             nombre: "Sala MNSR-407",                 piso: "P4_MM",     edificio: "MM",      x: 470,  y: 185,  accesible: true,  descripcion: "Piso 4 Manuel Montt, ala norte tramo medio-poniente." },
+  { codigo: "MNSR-408",             nombre: "Sala MNSR-408",                 piso: "P4_MM",     edificio: "MM",      x: 370,  y: 185,  accesible: true,  descripcion: "Piso 4 Manuel Montt, ala norte extremo poniente." },
+  { codigo: "OFICINA-AYUDA-P4",     nombre: "Oficina Ayuda a Estudiantes (Piso 4)",piso:"P4_MM",   edificio: "MM",      x: 265,  y: 240,  accesible: true,  descripcion: "Piso 4 Manuel Montt, extremo norponiente del pasillo superior." },
+
+  // ==================== PISO 4: MIGUEL CLARO ====================
+  { codigo: "BANO-MUJERES-MC-P4",   nombre: "Baño Mujeres (Piso 4 M. Claro)",piso: "P4_MC",     edificio: "MC",      x: 580,  y: 165,  accesible: true,  descripcion: "Piso 4 Miguel Claro, extremo nororiente." },
+  { codigo: "MCSR-407",             nombre: "Sala MCSR-407",                 piso: "P4_MC",     edificio: "MC",      x: 325,  y: 310,  accesible: true,  descripcion: "Piso 4 Miguel Claro, costado izquierdo tramo norte." },
+  { codigo: "MCSR-408",             nombre: "Sala MCSR-408",                 piso: "P4_MC",     edificio: "MC",      x: 515,  y: 310,  accesible: true,  descripcion: "Piso 4 Miguel Claro, costado derecho tramo norte." },
+  { codigo: "MCSR-405",             nombre: "Sala MCSR-405",                 piso: "P4_MC",     edificio: "MC",      x: 325,  y: 510,  accesible: true,  descripcion: "Piso 4 Miguel Claro, costado izquierdo tramo medio-alto." },
+  { codigo: "MCSR-406",             nombre: "Sala MCSR-406",                 piso: "P4_MC",     edificio: "MC",      x: 515,  y: 510,  accesible: true,  descripcion: "Piso 4 Miguel Claro, costado derecho tramo medio-alto." },
+  { codigo: "MCSR-403",             nombre: "Sala MCSR-403",                 piso: "P4_MC",     edificio: "MC",      x: 325,  y: 710,  accesible: true,  descripcion: "Piso 4 Miguel Claro, costado izquierdo tramo medio-bajo." },
+  { codigo: "MCSR-404",             nombre: "Sala MCSR-404",                 piso: "P4_MC",     edificio: "MC",      x: 515,  y: 710,  accesible: true,  descripcion: "Piso 4 Miguel Claro, costado derecho tramo medio-bajo." },
+  { codigo: "MCSR-401",             nombre: "Sala MCSR-401",                 piso: "P4_MC",     edificio: "MC",      x: 325,  y: 910,  accesible: true,  descripcion: "Piso 4 Miguel Claro, costado izquierdo tramo sur." },
+  { codigo: "MCSR-402",             nombre: "Sala MCSR-402",                 piso: "P4_MC",     edificio: "MC",      x: 515,  y: 910,  accesible: true,  descripcion: "Piso 4 Miguel Claro, costado derecho tramo sur." },
+  { codigo: "BANO-HOMBRES-MC-P4",   nombre: "Baño Hombres (Piso 4 M. Claro)",piso: "P4_MC",     edificio: "MC",      x: 580,  y: 1185, accesible: true,  descripcion: "Piso 4 Miguel Claro, extremo suroriente." },
+
+  // ==================== PISO 5: MANUEL MONTT ====================
+  { codigo: "MNSR-501",             nombre: "Sala MNSR-501",                 piso: "P5_MM",     edificio: "MM",      x: 615,  y: 520,  accesible: true,  descripcion: "Piso 5 Manuel Montt, costado derecho junto al hall de ascensores." },
+  { codigo: "MNSR-502",             nombre: "Sala MNSR-502",                 piso: "P5_MM",     edificio: "MM",      x: 615,  y: 440,  accesible: true,  descripcion: "Piso 5 Manuel Montt, costado derecho tramo medio." },
+  { codigo: "MNSR-503",             nombre: "Sala MNSR-503",                 piso: "P5_MM",     edificio: "MM",      x: 615,  y: 360,  accesible: true,  descripcion: "Piso 5 Manuel Montt, costado derecho junto a Escalera Cafetería." },
+  { codigo: "MNSR-504",             nombre: "Sala MNSR-504",                 piso: "P5_MM",     edificio: "MM",      x: 725,  y: 210,  accesible: true,  descripcion: "Piso 5 Manuel Montt, extremo nororiente." },
+  { codigo: "MNSR-505",             nombre: "Sala MNSR-505",                 piso: "P5_MM",     edificio: "MM",      x: 670,  y: 185,  accesible: true,  descripcion: "Piso 5 Manuel Montt, ala norte frente al pasillo superior." },
+  { codigo: "MNSR-506",             nombre: "Sala MNSR-506",                 piso: "P5_MM",     edificio: "MM",      x: 570,  y: 185,  accesible: true,  descripcion: "Piso 5 Manuel Montt, ala norte tramo medio-oriente." },
+  { codigo: "MNSR-507",             nombre: "Sala MNSR-507",                 piso: "P5_MM",     edificio: "MM",      x: 470,  y: 185,  accesible: true,  descripcion: "Piso 5 Manuel Montt, ala norte tramo medio-poniente." },
+  { codigo: "MNSR-508",             nombre: "Sala MNSR-508",                 piso: "P5_MM",     edificio: "MM",      x: 370,  y: 185,  accesible: true,  descripcion: "Piso 5 Manuel Montt, ala norte extremo poniente." },
+
+  // ==================== PISO 5: MIGUEL CLARO ====================
+  { codigo: "BANO-MUJERES-MC-P5",   nombre: "Baño Mujeres (Piso 5 M. Claro)",piso: "P5_MC",     edificio: "MC",      x: 580,  y: 165,  accesible: true,  descripcion: "Piso 5 Miguel Claro, extremo nororiente." },
+  { codigo: "MCSR-507",             nombre: "Sala MCSR-507",                 piso: "P5_MC",     edificio: "MC",      x: 325,  y: 310,  accesible: true,  descripcion: "Piso 5 Miguel Claro, costado izquierdo tramo norte." },
+  { codigo: "MCSR-508",             nombre: "Sala MCSR-508",                 piso: "P5_MC",     edificio: "MC",      x: 515,  y: 310,  accesible: true,  descripcion: "Piso 5 Miguel Claro, costado derecho tramo norte." },
+  { codigo: "MCSR-505",             nombre: "Sala MCSR-505",                 piso: "P5_MC",     edificio: "MC",      x: 325,  y: 510,  accesible: true,  descripcion: "Piso 5 Miguel Claro, costado izquierdo tramo medio-alto." },
+  { codigo: "MCSR-506",             nombre: "Sala MCSR-506",                 piso: "P5_MC",     edificio: "MC",      x: 515,  y: 510,  accesible: true,  descripcion: "Piso 5 Miguel Claro, costado derecho tramo medio-alto." },
+  { codigo: "MCSR-503",             nombre: "Sala MCSR-503",                 piso: "P5_MC",     edificio: "MC",      x: 325,  y: 710,  accesible: true,  descripcion: "Piso 5 Miguel Claro, costado izquierdo tramo medio-bajo." },
+  { codigo: "MCSR-504",             nombre: "Sala MCSR-504",                 piso: "P5_MC",     edificio: "MC",      x: 515,  y: 710,  accesible: true,  descripcion: "Piso 5 Miguel Claro, costado derecho tramo medio-bajo." },
+  { codigo: "MCSR-501",             nombre: "Sala MCSR-501",                 piso: "P5_MC",     edificio: "MC",      x: 325,  y: 910,  accesible: true,  descripcion: "Piso 5 Miguel Claro, costado izquierdo tramo sur." },
+  { codigo: "MCSR-502",             nombre: "Sala MCSR-502",                 piso: "P5_MC",     edificio: "MC",      x: 515,  y: 910,  accesible: true,  descripcion: "Piso 5 Miguel Claro, costado derecho tramo sur." },
+  { codigo: "BANO-HOMBRES-MC-P5",   nombre: "Baño Hombres (Piso 5 M. Claro)",piso: "P5_MC",     edificio: "MC",      x: 580,  y: 1165, accesible: true,  descripcion: "Piso 5 Miguel Claro, extremo suroriente." },
+
+  // ==================== PISO -1: MANUEL MONTT ====================
+  { codigo: "AUDITORIO-MM",         nombre: "Auditorio Manuel Montt",        piso: "M1_MM",     edificio: "MM",      x: 425,  y: 375,  accesible: true,  descripcion: "Subterráneo -1 Manuel Montt. Acceso por escaleras grandes o ascensor desde Piso 1." },
+  { codigo: "MNSR-104",             nombre: "Sala MNSR-104",                 piso: "M1_MM",     edificio: "MM",      x: 485,  y: 440,  accesible: true,  descripcion: "Subterráneo -1 Manuel Montt, costado derecho frente al pasillo norte." },
+  { codigo: "MNSR-103",             nombre: "Sala MNSR-103",                 piso: "M1_MM",     edificio: "MM",      x: 485,  y: 560,  accesible: true,  descripcion: "Subterráneo -1 Manuel Montt, costado derecho tramo medio." },
+  { codigo: "MNSR-102",             nombre: "Sala MNSR-102",                 piso: "M1_MM",     edificio: "MM",      x: 485,  y: 680,  accesible: true,  descripcion: "Subterráneo -1 Manuel Montt, costado derecho junto a MNSR-101." },
+  { codigo: "MNSR-101",             nombre: "Sala MNSR-101",                 piso: "M1_MM",     edificio: "MM",      x: 485,  y: 800,  accesible: true,  descripcion: "Subterráneo -1 Manuel Montt, costado derecho junto al hall de ascensores." },
+  { codigo: "BANOS-MM-M1",          nombre: "Baños Subterráneo -1 (MM)",     piso: "M1_MM",     edificio: "MM",      x: 520,  y: 955,  accesible: true,  descripcion: "Subterráneo -1 Manuel Montt, extremo sur pasando el núcleo de ascensores." },
+
+  // ==================== PISO -1: EDIFICIO CENTRAL (SOLO ESCALERAS) ====================
+  { codigo: "BANOS-LAB",            nombre: "Baños Laboratorios (-1)",       piso: "M1_CEN",    edificio: "CENTRAL", x: 230,  y: 305,  accesible: false, descripcion: "Subterráneo -1 Edificio Central, extremo norponiente." },
+  { codigo: "SALA-MATERIALES",      nombre: "Sala de Materiales Lab (-1)",   piso: "M1_CEN",    edificio: "CENTRAL", x: 400,  y: 305,  accesible: false, descripcion: "Subterráneo -1 Edificio Central, pasillo superior." },
+  { codigo: "BODEGA-CEN",           nombre: "Bodega Laboratorios (-1)",      piso: "M1_CEN",    edificio: "CENTRAL", x: 540,  y: 305,  accesible: false, descripcion: "Subterráneo -1 Edificio Central, extremo nororiente." },
+  { codigo: "OFICINA-PROF-M1",      nombre: "Oficina Profesor (-1)",         piso: "M1_CEN",    edificio: "CENTRAL", x: 565,  y: 355,  accesible: false, descripcion: "Subterráneo -1 Edificio Central, costado derecho antes de MALL-TESTING6." },
+  { codigo: "MALL-TESTING1",        nombre: "Laboratorio MALL-TESTING1",     piso: "M1_CEN",    edificio: "CENTRAL", x: 445,  y: 467,  accesible: false, descripcion: "Subterráneo -1 Edificio Central, costado izquierdo." },
+  { codigo: "MALL-TESTING2",        nombre: "Laboratorio MALL-TESTING2",     piso: "M1_CEN",    edificio: "CENTRAL", x: 445,  y: 602,  accesible: false, descripcion: "Subterráneo -1 Edificio Central, costado izquierdo." },
+  { codigo: "MALL-TESTING3",        nombre: "Laboratorio MALL-TESTING3",     piso: "M1_CEN",    edificio: "CENTRAL", x: 445,  y: 737,  accesible: false, descripcion: "Subterráneo -1 Edificio Central, costado izquierdo." },
+  { codigo: "MALL-TESTING4",        nombre: "Laboratorio MALL-TESTING4",     piso: "M1_CEN",    edificio: "CENTRAL", x: 475,  y: 872,  accesible: false, descripcion: "Subterráneo -1 Edificio Central, costado izquierdo tramo sur." },
+  { codigo: "MALL-TESTING5",        nombre: "Laboratorio MALL-TESTING5",     piso: "M1_CEN",    edificio: "CENTRAL", x: 475,  y: 1007, accesible: false, descripcion: "Subterráneo -1 Edificio Central, extremo surponiente." },
+  { codigo: "MALL-TESTING6",        nombre: "Laboratorio MALL-TESTING6",     piso: "M1_CEN",    edificio: "CENTRAL", x: 555,  y: 467,  accesible: false, descripcion: "Subterráneo -1 Edificio Central, costado derecho." },
+  { codigo: "MALL-TESTING7",        nombre: "Laboratorio MALL-TESTING7",     piso: "M1_CEN",    edificio: "CENTRAL", x: 555,  y: 602,  accesible: false, descripcion: "Subterráneo -1 Edificio Central, costado derecho." },
+  { codigo: "MALL-TESTING8",        nombre: "Laboratorio MALL-TESTING8",     piso: "M1_CEN",    edificio: "CENTRAL", x: 555,  y: 737,  accesible: false, descripcion: "Subterráneo -1 Edificio Central, costado derecho." },
+  { codigo: "MALL-TESTING9",        nombre: "Laboratorio MALL-TESTING9",     piso: "M1_CEN",    edificio: "CENTRAL", x: 575,  y: 872,  accesible: false, descripcion: "Subterráneo -1 Edificio Central, costado derecho tramo sur." },
+  { codigo: "MALL-TESTING10",       nombre: "Laboratorio MALL-TESTING10",    piso: "M1_CEN",    edificio: "CENTRAL", x: 575,  y: 1007, accesible: false, descripcion: "Subterráneo -1 Edificio Central, extremo suroriente." },
+
+  // ==================== PISO -1: MIGUEL CLARO ====================
+  { codigo: "BANO-MUJERES-MC-M1",   nombre: "Baño Mujeres (-1 Miguel Claro)",piso: "M1_MC",    edificio: "MC",      x: 575,  y: 135,  accesible: true,  descripcion: "Subterráneo -1 Miguel Claro, extremo nororiente." },
+  { codigo: "MCSR-Y04",             nombre: "Sala MCSR-Y04",                 piso: "M1_MC",     edificio: "MC",      x: 225,  y: 290,  accesible: true,  descripcion: "Subterráneo -1 Miguel Claro, sala norte sobre el corredor principal." },
+  { codigo: "MCSR-Y03",             nombre: "Sala MCSR-Y03",                 piso: "M1_MC",     edificio: "MC",      x: 225,  y: 470,  accesible: true,  descripcion: "Subterráneo -1 Miguel Claro, segunda sala sobre el corredor principal." },
+  { codigo: "MCSR-Y02",             nombre: "Sala MCSR-Y02",                 piso: "M1_MC",     edificio: "MC",      x: 225,  y: 650,  accesible: true,  descripcion: "Subterráneo -1 Miguel Claro, tercera sala sobre el corredor principal." },
+  { codigo: "MCSR-Y01",             nombre: "Sala MCSR-Y01",                 piso: "M1_MC",     edificio: "MC",      x: 225,  y: 830,  accesible: true,  descripcion: "Subterráneo -1 Miguel Claro, sala sur junto a ascensores." },
+  { codigo: "BANO-HOMBRES-MC-M1",   nombre: "Baño Hombres (-1 Miguel Claro)",piso: "M1_MC",    edificio: "MC",      x: 575,  y: 985,  accesible: true,  descripcion: "Subterráneo -1 Miguel Claro, extremo suroriente pasando ascensores." }
+];
+
+const BUILDING_NAMES = {
+  MM: "Edificio A (Manuel Montt)",
+  CENTRAL: "Edificio B (Central)",
+  MC: "Edificio C (Miguel Claro)"
+};
+
+const FLOOR_NAMES = {
+  P1: "Piso 1",
+  P2_MM_CEN: "Piso 2 (Manuel Montt / Central)",
+  P2_MC: "Piso 2 (Miguel Claro)",
+  P3_MM_CEN: "Piso 3 (Manuel Montt / Central)",
+  P3_MC: "Piso 3 (Miguel Claro)",
+  P4_MM: "Piso 4 (Manuel Montt)",
+  P4_MC: "Piso 4 (Miguel Claro)",
+  P5_MM: "Piso 5 (Manuel Montt)",
+  P5_MC: "Piso 5 (Miguel Claro)",
+  M1_MM: "Subterráneo -1 (Manuel Montt)",
+  M1_CEN: "Subterráneo -1 (Edificio Central)",
+  M1_MC: "Subterráneo -1 (Miguel Claro)"
+};
+
+const ALL_FLOOR_KEYS = Object.keys(FLOOR_NAMES);
+
+const FLOOR_DEFAULT_VIEWS = {
+  P1:        { box: [0, 0, 1650, 2920],      label: "Piso 1 — Campus Completo" },
+  P2_MM_CEN: { box: [30, 50, 1580, 1900],    label: "Piso 2 — Manuel Montt y Central" },
+  P2_MC:     { box: [40, 0, 780, 1080],      label: "Piso 2 — Miguel Claro" },
+  P3_MM_CEN: { box: [600, 50, 1020, 1900],   label: "Piso 3 — Manuel Montt y Central" },
+  P3_MC:     { box: [90, 90, 660, 1130],     label: "Piso 3 — Miguel Claro" },
+  P4_MM:     { box: [130, 40, 710, 740],     label: "Piso 4 — Manuel Montt" },
+  P4_MC:     { box: [90, 90, 660, 1160],     label: "Piso 4 — Miguel Claro" },
+  P5_MM:     { box: [230, 40, 610, 740],     label: "Piso 5 — Manuel Montt" },
+  P5_MC:     { box: [90, 90, 660, 1140],     label: "Piso 5 — Miguel Claro" },
+  M1_MM:     { box: [150, 110, 540, 970],    label: "Subterráneo -1 — Manuel Montt" },
+  M1_CEN:    { box: [30, 120, 730, 990],     label: "Subterráneo -1 — Edificio Central" },
+  M1_MC:     { box: [40, 0, 780, 1080],      label: "Subterráneo -1 — Miguel Claro" }
+};
+
+const P1_CAMERA_VIEWS = {
+  ALL:     { box: [0, 0, 1650, 2920],       label: "Piso 1 — Campus Completo" },
+  MM:      { box: [250, 1790, 1400, 1130],  label: "Piso 1 — Manuel Montt" },
+  CENTRAL: { box: [20, 760, 1120, 1080],    label: "Piso 1 — Edificio Central" },
+  MC:      { box: [380, 10, 740, 830],      label: "Piso 1 — Miguel Claro" }
+};
+
+const P2_CAMERA_VIEWS = {
+  ALL:     { box: [30, 50, 1580, 1900],     label: "Piso 2 — Manuel Montt y Central" },
+  MM:      { box: [780, 880, 840, 1050],    label: "Piso 2 — Manuel Montt y Biblioteca" },
+  CENTRAL: { box: [30, 50, 1360, 930],      label: "Piso 2 — Edificio Central" }
+};
+
+const P3_CAMERA_VIEWS = {
+  ALL:     { box: [600, 50, 1020, 1900],    label: "Piso 3 — Manuel Montt y Central" },
+  MM:      { box: [900, 930, 700, 1000],    label: "Piso 3 — Manuel Montt" },
+  CENTRAL: { box: [600, 50, 800, 930],      label: "Piso 3 — Edificio Central" }
+};
+
+let currentFloor = "P1";
+let selectedEntrance = "MM";
+let selectedSala = null;
+let routeByFloor = {};
+ALL_FLOOR_KEYS.forEach(k => routeByFloor[k] = []);
+let currentViewBox = [0, 0, 1650, 2920];
+
+let activeFilter = {
+  enabled: false,
+  allowedFloors: [...ALL_FLOOR_KEYS],
+  allowedP1Buildings: ["ALL", "MM", "CENTRAL", "MC"],
+  allowedMultiBuildings: ["ALL", "MM", "CENTRAL"],
+  defaultP1View: "ALL",
+  defaultMultiView: "ALL"
+};
+
+function normalizeText(str) {
+  return str
+    .toUpperCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[-\s_]/g, "");
+}
+
+function selectEntrance(ent) {
+  selectedEntrance = ent;
+  document.getElementById("btnEntMM").classList.toggle("active", ent === "MM");
+  document.getElementById("btnEntMC").classList.toggle("active", ent === "MC");
+  recalculateIfSelected();
+}
+
+function applyViewBox(vb) {
+  currentViewBox = vb;
+  document.getElementById("campusMap").setAttribute("viewBox", vb.join(" "));
+}
+
+/* M2: Alternar rápido entre tramo de inicio (Piso 1) y piso de destino */
+function toggleRouteStage() {
+  if (!activeFilter.enabled || activeFilter.allowedFloors.length < 2) return;
+  const targetFloor = activeFilter.allowedFloors[1];
+  switchFloor(currentFloor === "P1" ? targetFloor : "P1");
+}
+
+function applyNavigationFilter() {
+  const floorRow = document.getElementById("floorTabsRow");
+  const bldgRow = document.getElementById("bldgTabsRow");
+  const bannerEl = document.getElementById("routeContextBanner");
+  const bannerText = document.getElementById("routeContextText");
+  const switchBtn = document.getElementById("btnSwitchStage");
+  const clearBtn = document.getElementById("btnClearRoute");
+  const isCombinedFloor = currentFloor === "P2_MM_CEN" || currentFloor === "P3_MM_CEN";
+
+  if (!activeFilter.enabled) {
+    floorRow.style.display = "";
+    document.querySelectorAll(".floor-btn").forEach(btn => btn.classList.remove("hidden"));
+    document.querySelectorAll(".bldg-btn").forEach(btn => btn.classList.remove("hidden"));
+    if (currentFloor === "P1") {
+      bldgRow.style.display = "grid";
+    } else if (isCombinedFloor) {
+      document.querySelector('.bldg-btn[data-view="MC"]').classList.add("hidden");
+      bldgRow.style.display = "grid";
+    } else {
+      bldgRow.style.display = "none";
+    }
+    bannerEl.classList.remove("visible");
+    clearBtn.classList.remove("visible");
+    return;
+  }
+
+  clearBtn.classList.add("visible");
+
+  const allowedFloors = activeFilter.allowedFloors;
+  document.querySelectorAll(".floor-btn").forEach(btn => {
+    btn.classList.toggle("hidden", !allowedFloors.includes(btn.dataset.floor));
+  });
+  floorRow.style.display = allowedFloors.length > 1 ? "" : "none";
+
+  if (currentFloor === "P1") {
+    const allowedBldgs = activeFilter.allowedP1Buildings;
+    document.querySelectorAll(".bldg-btn").forEach(btn => {
+      btn.classList.toggle("hidden", !allowedBldgs.includes(btn.dataset.view));
+    });
+    bldgRow.style.display = allowedBldgs.length > 1 ? "grid" : "none";
+  } else if (isCombinedFloor) {
+    const allowedBldgs = activeFilter.allowedMultiBuildings;
+    document.querySelectorAll(".bldg-btn").forEach(btn => {
+      btn.classList.toggle("hidden", !allowedBldgs.includes(btn.dataset.view));
+    });
+    bldgRow.style.display = allowedBldgs.length > 1 ? "grid" : "none";
+  } else {
+    bldgRow.style.display = "none";
+  }
+
+  const entLabel = selectedEntrance === "MM" ? "Entrada Manuel Montt" : "Entrada Miguel Claro";
+  if (allowedFloors.length > 1) {
+    const destFloor = allowedFloors[1];
+    const destLabel = FLOOR_NAMES[destFloor];
+    if (currentFloor === "P1") {
+      bannerText.innerHTML = `<strong>Tramo 1 (Inicio):</strong> Piso 1 desde ${entLabel} → sube a ${destLabel}`;
+      switchBtn.textContent = `Ver llegada en ${shortFloorLabel(destFloor)} →`;
+    } else {
+      bannerText.innerHTML = `<strong>Tramo 2 (Destino):</strong> ${destLabel} · Inicio en Piso 1 (${entLabel})`;
+      switchBtn.textContent = "← Ver inicio en Piso 1";
+    }
+    switchBtn.style.display = "inline-block";
+  } else {
+    bannerText.innerHTML = `<strong>Recorrido directo en Piso 1</strong> desde ${entLabel}`;
+    switchBtn.style.display = "none";
+  }
+  bannerEl.classList.add("visible");
+}
+
+function clearRoute() {
+  selectedSala = null;
+  searchInput.value = "";
+  ALL_FLOOR_KEYS.forEach(k => routeByFloor[k] = []);
+  document.getElementById("resultCard").classList.remove("visible");
+  document.getElementById("accessAlert").classList.remove("visible");
+  document.getElementById("specialNoteBox").classList.remove("visible");
+  activeFilter = {
+    enabled: false,
+    allowedFloors: [...ALL_FLOOR_KEYS],
+    allowedP1Buildings: ["ALL", "MM", "CENTRAL", "MC"],
+    allowedMultiBuildings: ["ALL", "MM", "CENTRAL"],
+    defaultP1View: "ALL",
+    defaultMultiView: "ALL"
+  };
+  switchFloor("P1");
+}
+
+function switchFloor(floorKey) {
+  currentFloor = floorKey;
+  document.querySelectorAll(".floor-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.floor === floorKey);
+  });
+  applyNavigationFilter();
+  resetCurrentFloorView();
+  renderMap();
+}
+
+function resetCurrentFloorView() {
+  if (currentFloor === "P1") {
+    setCameraView(activeFilter.enabled ? activeFilter.defaultP1View : "ALL");
+  } else if (currentFloor === "P2_MM_CEN" || currentFloor === "P3_MM_CEN") {
+    setCameraView(activeFilter.enabled ? activeFilter.defaultMultiView : "ALL");
+  } else {
+    const cfg = FLOOR_DEFAULT_VIEWS[currentFloor];
+    applyViewBox([...cfg.box]);
+    document.getElementById("viewStatusBadge").textContent = `Vista: ${cfg.label}`;
+  }
+}
+
+function setCameraView(viewKey) {
+  const mapViews = currentFloor === "P1"
+    ? P1_CAMERA_VIEWS
+    : (currentFloor === "P2_MM_CEN"
+      ? P2_CAMERA_VIEWS
+      : (currentFloor === "P3_MM_CEN" ? P3_CAMERA_VIEWS : null));
+  if (!mapViews) return;
+  const cfg = mapViews[viewKey] || mapViews.ALL;
+  applyViewBox([...cfg.box]);
+  document.getElementById("viewStatusBadge").textContent = `Vista: ${cfg.label}`;
+  document.querySelectorAll(".bldg-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.view === viewKey);
+  });
+}
+
+function zoomBy(factor) {
+  const [x, y, w, h] = currentViewBox;
+  const nw = Math.max(240, Math.min(1800, w * factor));
+  const nh = Math.max(320, Math.min(3100, h * factor));
+  const nx = x + (w - nw) / 2;
+  const ny = y + (h - nh) / 2;
+  applyViewBox([nx, ny, nw, nh]);
+}
+
+(function setupMapGestures() {
+  const viewport = document.getElementById("mapViewport");
+  const svg = document.getElementById("campusMap");
+  let isDragging = false;
+  let startClient = { x: 0, y: 0 };
+  let startVB = [0, 0, 1650, 2920];
+  let pinchStartDist = 0;
+
+  const getDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+  viewport.addEventListener("pointerdown", e => {
+    if (e.target.closest(".zoom-controls")) return;
+    isDragging = true;
+    startClient = { x: e.clientX, y: e.clientY };
+    startVB = [...currentViewBox];
+  });
+
+  window.addEventListener("pointermove", e => {
+    if (!isDragging) return;
+    const rect = svg.getBoundingClientRect();
+    const scaleX = startVB[2] / rect.width;
+    const scaleY = startVB[3] / rect.height;
+    const dx = (e.clientX - startClient.x) * scaleX;
+    const dy = (e.clientY - startClient.y) * scaleY;
+    applyViewBox([startVB[0] - dx, startVB[1] - dy, startVB[2], startVB[3]]);
+  });
+
+  window.addEventListener("pointerup", () => { isDragging = false; });
+
+  viewport.addEventListener("wheel", e => {
+    e.preventDefault();
+    zoomBy(e.deltaY > 0 ? 1.15 : 0.85);
+  }, { passive: false });
+
+  viewport.addEventListener("touchstart", e => {
+    if (e.touches.length === 2) {
+      isDragging = false;
+      pinchStartDist = getDist(e.touches[0], e.touches[1]);
+      startVB = [...currentViewBox];
+    }
+  }, { passive: true });
+
+  viewport.addEventListener("touchmove", e => {
+    if (e.touches.length === 2 && pinchStartDist > 0) {
+      const dist = getDist(e.touches[0], e.touches[1]);
+      const factor = pinchStartDist / dist;
+      const nw = Math.max(240, Math.min(1800, startVB[2] * factor));
+      const nh = Math.max(320, Math.min(3100, startVB[3] * factor));
+      const nx = startVB[0] + (startVB[2] - nw) / 2;
+      const ny = startVB[1] + (startVB[3] - nh) / 2;
+      applyViewBox([nx, ny, nw, nh]);
+    }
+  }, { passive: true });
+})();
+
+const searchInput = document.getElementById("searchInput");
+const autocompleteList = document.getElementById("autocompleteList");
+
+function findMatchingSalas(rawQuery) {
+  const qNorm = normalizeText(rawQuery);
+  if (!qNorm) return [];
+  return SALAS.filter(s =>
+    normalizeText(s.codigo).includes(qNorm) ||
+    normalizeText(s.nombre).includes(qNorm) ||
+    normalizeText(BUILDING_NAMES[s.edificio]).includes(qNorm)
+  );
+}
+
+function shortFloorLabel(pisoKey) {
+  if (pisoKey === "P1") return "Piso 1";
+  if (pisoKey.startsWith("P2")) return "Piso 2";
+  if (pisoKey.startsWith("P3")) return "Piso 3";
+  if (pisoKey.startsWith("P4")) return "Piso 4";
+  if (pisoKey.startsWith("P5")) return "Piso 5";
+  return "Piso -1";
+}
+
+searchInput.addEventListener("input", () => {
+  const q = searchInput.value.trim();
+  if (!q) { autocompleteList.style.display = "none"; return; }
+  const matches = findMatchingSalas(q);
+  autocompleteList.innerHTML = matches.length
+    ? matches.map(s => `
+        <div class="autocomplete-item" onclick="chooseSala('${s.codigo}')">
+          <div>
+            <strong>${s.codigo}</strong>
+            <div style="font-size:0.72rem; color:#64748b;">${s.nombre}</div>
+          </div>
+          <span>${shortFloorLabel(s.piso)}</span>
+        </div>`).join("")
+    : `<div class="autocomplete-item"><span>Sin resultados encontrados</span></div>`;
+  autocompleteList.style.display = "block";
+});
+
+document.addEventListener("click", e => {
+  if (!e.target.closest(".search-box")) autocompleteList.style.display = "none";
+});
+
+function chooseSala(codigo) {
+  const sala = SALAS.find(s => s.codigo === codigo);
+  if (!sala) return;
+  selectedSala = sala;
+  searchInput.value = sala.codigo;
+  autocompleteList.style.display = "none";
+  calculateRoute();
+}
+
+function triggerRouteFromInput() {
+  const qNorm = normalizeText(searchInput.value.trim());
+  if (!qNorm) return alert("Escribe o selecciona un destino válido de la lista.");
+  const exact = SALAS.find(s => normalizeText(s.codigo) === qNorm);
+  const partial = findMatchingSalas(searchInput.value.trim())[0];
+  const sala = exact || partial;
+  if (!sala) return alert("Selecciona un destino válido de la lista.");
+  chooseSala(sala.codigo);
+}
+
+function recalculateIfSelected() {
+  if (selectedSala) calculateRoute();
+}
+
+function computeRouteContext(ent, sala, isAcc) {
+  const startBldg = ent === "MM" ? "MM" : "MC";
+  const endBldg = sala.edificio;
+
+  let p1Bldgs = [];
+  if (sala.piso === "P2_MM_CEN" && isAcc) {
+    p1Bldgs = startBldg === "MM" ? ["MM"] : ["MM", "CENTRAL", "MC"];
+  } else if (startBldg === endBldg) {
+    p1Bldgs = [startBldg];
+  } else if ((startBldg === "MM" && endBldg === "CENTRAL") || (startBldg === "CENTRAL" && endBldg === "MM")) {
+    p1Bldgs = ["MM", "CENTRAL"];
+  } else if ((startBldg === "MC" && endBldg === "CENTRAL") || (startBldg === "CENTRAL" && endBldg === "MC")) {
+    p1Bldgs = ["CENTRAL", "MC"];
+  } else {
+    p1Bldgs = ["MM", "CENTRAL", "MC"];
+  }
+
+  const allowedP1Buildings = p1Bldgs.length > 1 ? ["ALL", ...p1Bldgs] : [p1Bldgs[0]];
+  const defaultP1View = p1Bldgs.length === 1 ? p1Bldgs[0] : (sala.piso === "P1" ? sala.edificio : "ALL");
+
+  let multiBldgs = ["MM"];
+  if (sala.piso === "P2_MM_CEN") {
+    const usesMMSubida = isAcc || ent === "MM" || sala.edificio === "MM";
+    if (usesMMSubida && sala.edificio === "MM") {
+      multiBldgs = ["MM"];
+    } else if (!usesMMSubida && sala.edificio === "CENTRAL") {
+      multiBldgs = ["CENTRAL"];
+    } else {
+      multiBldgs = ["ALL", "MM", "CENTRAL"];
+    }
+  } else if (sala.piso === "P3_MM_CEN") {
+    multiBldgs = [sala.edificio];
+  }
+
+  const defaultMultiView = multiBldgs.length === 1 ? multiBldgs[0] : "ALL";
+  const allowedFloors = sala.piso === "P1" ? ["P1"] : ["P1", sala.piso];
+
+  return {
+    enabled: true,
+    allowedFloors,
+    allowedP1Buildings,
+    allowedMultiBuildings: multiBldgs,
+    defaultP1View,
+    defaultMultiView
+  };
+}
+
+/* ============================================================================
+   MOTOR DE RUTAS ORTOGONALES MULTI-NIVEL (PISOS -1 AL 5)
+   ============================================================================ */
+function calculateRoute() {
+  const isAcc = document.getElementById("accessibleToggle").checked;
+  const sala = selectedSala;
+  const ent = selectedEntrance;
+
+  const alertBox = document.getElementById("accessAlert");
+  const noteBox = document.getElementById("specialNoteBox");
+  const card = document.getElementById("resultCard");
+  const badges = document.getElementById("resultBadges");
+  const title = document.getElementById("resultTitle");
+  const desc = document.getElementById("resultDesc");
+  const stepsEl = document.getElementById("resultSteps");
+
+  ALL_FLOOR_KEYS.forEach(k => routeByFloor[k] = []);
+  alertBox.classList.remove("visible");
+  noteBox.classList.remove("visible");
+
+  activeFilter = computeRouteContext(ent, sala, isAcc);
+
+  if (isAcc && !sala.accesible) {
+    let msg = "";
+    if (sala.piso === "M1_CEN") {
+      msg = `<strong>ACCESO NO DISPONIBLE EN SILLA DE RUEDAS:</strong> El subterráneo -1 de Laboratorios (Edificio Central) solo cuenta con acceso por escaleras y no dispone de ascensor ni rampa accesible.`;
+    } else if (sala.piso === "P2_MM_CEN") {
+      msg = `<strong>ACCESO RESTRINGIDO EN SILLA DE RUEDAS:</strong> En el Piso 2 del Edificio Central hay <strong>escaleras pequeñas</strong> antes de ${sala.nombre} (${sala.codigo}) que bloquean el paso nivelado para movilidad reducida.`;
+    } else if (sala.piso === "P3_MM_CEN") {
+      msg = `<strong>ACCESO NO DISPONIBLE EN SILLA DE RUEDAS:</strong> El <strong>Piso 3 del Edificio Central</strong> (${sala.nombre}) es inaccesible para movilidad reducida, ya que las oficinas de Manuel Montt bloquean el paso desde el ascensor y no hay acceso nivelado hacia ese sector.`;
+    }
+    alertBox.innerHTML = `<span class="warn-icon">⚠️</span><div>${msg}</div>`;
+    alertBox.classList.add("visible");
+    card.classList.remove("visible");
+    switchFloor(sala.piso);
+    return;
+  }
+
+  card.classList.add("visible");
+  title.textContent = `${sala.codigo} — ${sala.nombre}`;
+  desc.textContent = sala.descripcion;
+
+  if (sala.nota) {
+    noteBox.innerHTML = `<span class="warn-icon">⚠️</span><div>${sala.nota}</div>`;
+    noteBox.classList.add("visible");
+  }
+
+  badges.innerHTML = `
+    <span class="badge">${BUILDING_NAMES[sala.edificio]}</span>
+    <span class="badge floor">${FLOOR_NAMES[sala.piso]}</span>
+    <span class="badge ${isAcc ? 'acc' : ''}">${isAcc ? 'Ruta Accesible (Ascensor / Nivelado)' : 'Ruta Estándar'}</span>
+  `;
+
+  // Ejes Piso 1
+  const X_MM_HALL   = 810;
+  const X_MM_OESTE  = 460;
+  const X_MM_DER    = 860;
+  const Y_MM_TRANSV = 2585;
+  const Y_MM_CONN   = 1850;
+
+  const X_CEN_PAS   = 815;
+  const X_CEN_SR    = 900;
+  const Y_CEN_CAST  = 940;
+
+  const X_MC_VERT_1 = 630;
+  const X_MC_VERT_2 = 875;
+  const X_MC_HALL_V = 652;
+  const Y_MC_CRUCE  = 198;
+  const Y_MC_SUR_H  = 580;
+  const Y_MC_CONN   = 760;
+
+  const NODE_SALUD_MENTAL = [460, 2650];
+  const NODE_SALA_AYUDA   = [950, 2745];
+  const NODE_CONSULTAS    = [860, 2340];
+  const NODE_ZONA_MC_N    = [712, 155];
+  const NODE_ZONA_MC_S    = [652, 650];
+
+  // Nodos verticales de conexión Piso 1 <-> Subterráneo -1 y Pisos 2..5
+  const P1_MM_ESC_SUR    = [735, 2690];
+  const P1_MM_ESC_LAB    = [770, 2540];
+  const P1_MM_ASC        = [980, 2700];
+  const P1_CEN_ESC_CAST  = [555, 975];
+  const P1_CEN_ESC_SUB   = [480, 1730];
+  const P1_MC_ESC_NORTE  = [610, 110];
+  const P1_MC_ESC_SUR    = [555, 730];
+  const P1_MC_ASC        = [815, 670];
+
+  const SALAS_CASTANO_P2 = [
+    "MALI-204", "MALI-205", "MALI-206", "MALI-207",
+    "MALI-208", "IMPRESORAS", "MALI-209", "MALI-210", "OFICINA-INFORMATICA", "OFICINA-MATERIALES-P2"
+  ];
+  const SALAS_CASTANO_P3 = [
+    "MALI-304", "MALI-305", "MALI-306", "MALI-307", "COMPUTADORES-IMPRIMIR"
+  ];
+
+  const isMMUpperFloor = ["P2_MM_CEN", "P3_MM_CEN", "P4_MM", "P5_MM"].includes(sala.piso);
+  const isMCUpperFloor = ["P2_MC", "P3_MC", "P4_MC", "P5_MC"].includes(sala.piso);
+  const targetFloorLabel = shortFloorLabel(sala.piso);
+
+  let ptsP1 = [];
+  const steps = [];
+
+  if (ent === "MM") {
+    steps.push("Ingresa por <strong>Entrada Manuel Montt</strong> y cruza los <strong>Torniquetes</strong>.");
+    ptsP1.push([845, 2860], [845, 2810], [X_MM_HALL, 2810]);
+
+    if (sala.piso === "P1" && sala.edificio === "MM") {
+      if (sala.codigo === "SALUD-MENTAL") {
+        steps.push("Avanza hasta el corredor transversal, gira a la izquierda y entra por el <strong>acceso superior de Oficinas Salud Mental</strong>.");
+        ptsP1.push([X_MM_HALL, Y_MM_TRANSV], [NODE_SALUD_MENTAL[0], Y_MM_TRANSV], NODE_SALUD_MENTAL);
+      } else if (sala.codigo === "SALA-AYUDA") {
+        steps.push("Avanza por el pasillo principal, gira a la derecha por el pasillo junto a Bajada Silla de Ruedas e ingresa por el <strong>acceso superior de Sala de Ayuda</strong>.");
+        ptsP1.push([X_MM_HALL, 2635], [NODE_SALA_AYUDA[0], 2635], NODE_SALA_AYUDA);
+      } else {
+        ptsP1.push([X_MM_HALL, Y_MM_TRANSV]);
+        if (sala.codigo === "CAFETERIA-MM") {
+          steps.push("Toma el corredor interior derecho hasta la puerta de <strong>Cafetería Entrada Manuel Montt</strong>.");
+          ptsP1.push([X_MM_DER, Y_MM_TRANSV], [X_MM_DER, sala.y], [sala.x, sala.y]);
+        } else if (sala.codigo === "SALA-CONSULTAS") {
+          steps.push("Sube por el corredor interior derecho hasta la <strong>entrada de Sala de Consultas</strong>.");
+          ptsP1.push([NODE_CONSULTAS[0], Y_MM_TRANSV], NODE_CONSULTAS);
+        } else if (sala.codigo === "ENFERMERIA" || sala.codigo === "SALA-PROFES") {
+          steps.push("Toma el corredor izquierdo hasta Enfermería y Sala de Profesores.");
+          ptsP1.push([X_MM_OESTE, Y_MM_TRANSV], [X_MM_OESTE, sala.y], [sala.x, sala.y]);
+        } else if (sala.codigo === "CARPA-EST-MM") {
+          steps.push("Avanza por el corredor izquierdo hasta el extremo norte y sigue los corredores interiores hasta la <strong>entrada de Carpa Estudiantes</strong>.");
+          ptsP1.push([X_MM_OESTE, Y_MM_TRANSV], [X_MM_OESTE, 2005], [715, 2005], [715, 2025], [910, 2025], [910, 1995], [960, 1995], [960, 1965], [1215, 1965]);
+        }
+      }
+    } else if (sala.piso === "M1_MM") {
+      if (isAcc) {
+        steps.push("Gira a la derecha por el pasillo de Bajada Silla de Ruedas hasta los <strong>2 Ascensores de Manuel Montt</strong> y baja al <strong>Subterráneo -1</strong>.");
+        ptsP1.push([X_MM_HALL, 2635], [930, 2635], [930, 2700], P1_MM_ASC);
+      } else {
+        steps.push("Avanza hasta el corredor transversal y baja por las <strong>Escaleras Grandes (Bajada a -1)</strong>.");
+        ptsP1.push([X_MM_HALL, Y_MM_TRANSV], [P1_MM_ESC_LAB[0], Y_MM_TRANSV], P1_MM_ESC_LAB);
+      }
+    } else if (isMMUpperFloor) {
+      if (isAcc) {
+        steps.push(`Gira a la derecha por el pasillo de Bajada Silla de Ruedas hasta los <strong>2 Ascensores de Manuel Montt</strong> y sube al <strong>${targetFloorLabel}</strong>.`);
+        ptsP1.push([X_MM_HALL, 2635], [930, 2635], [930, 2700], P1_MM_ASC);
+      } else if (sala.piso === "P3_MM_CEN" && sala.edificio === "CENTRAL") {
+        steps.push("Avanza por el corredor izquierdo de Manuel Montt hacia el <strong>Edificio Central</strong> y sube al <strong>Piso 3</strong> por la <strong>Escalera Edificio Central (Solo Subida)</strong>.");
+        ptsP1.push([X_MM_HALL, Y_MM_TRANSV], [X_MM_OESTE, Y_MM_TRANSV], [X_MM_OESTE, Y_MM_CONN], [X_CEN_PAS, Y_MM_CONN], [X_CEN_PAS, P1_CEN_ESC_SUB[1]], P1_CEN_ESC_SUB);
+      } else {
+        steps.push(`Sube al <strong>${targetFloorLabel}</strong> por la <strong>Escalera Entrada Manuel Montt</strong> (junto al mesón de entrada).`);
+        ptsP1.push([X_MM_HALL, 2690], P1_MM_ESC_SUR);
+      }
+    } else {
+      steps.push("Avanza por el corredor izquierdo de Manuel Montt hasta conectar con el <strong>Edificio Central</strong>.");
+      ptsP1.push([X_MM_HALL, Y_MM_TRANSV], [X_MM_OESTE, Y_MM_TRANSV], [X_MM_OESTE, Y_MM_CONN], [X_CEN_PAS, Y_MM_CONN]);
+
+      if (sala.piso === "P1" && sala.edificio === "CENTRAL") {
+        routeCentralP1FromSouth(ptsP1, steps, sala, X_CEN_PAS, Y_CEN_CAST);
+      } else if (sala.piso === "M1_CEN") {
+        steps.push("Recorre el corredor del Edificio Central hasta el pasillo norte (sector Castaño) y baja por el centro de la <strong>Escalera Bajada a Lab (-1)</strong>.");
+        ptsP1.push([X_CEN_PAS, Y_CEN_CAST], [P1_CEN_ESC_CAST[0], Y_CEN_CAST], P1_CEN_ESC_CAST);
+      } else {
+        steps.push("Recorre completo el corredor principal del <strong>Edificio Central</strong> hacia el norte.");
+        if (isAcc) {
+          steps.push("Toma el corredor derecho hacia la <strong>Bajada/Subida Silla de Ruedas</strong> para cruzar nivelado hacia Miguel Claro.");
+          ptsP1.push([X_CEN_PAS, 935], [X_CEN_SR, 935], [X_CEN_SR, Y_MC_CONN], [X_MC_HALL_V, Y_MC_CONN]);
+        } else {
+          steps.push("Sube por las <strong>Escaleras Conexión con Miguel Claro</strong>.");
+          ptsP1.push([X_CEN_PAS, Y_MC_CONN], [X_MC_HALL_V, Y_MC_CONN]);
+        }
+
+        if (sala.piso === "P1") {
+          routeMiguelClaroP1FromSouth(ptsP1, steps, sala, X_MC_VERT_2, X_MC_HALL_V, Y_MC_SUR_H, NODE_ZONA_MC_S);
+        } else if (sala.piso === "M1_MC") {
+          if (isAcc) {
+            steps.push("Rodea por el hall sur de Miguel Claro hasta los <strong>2 Ascensores</strong> y baja al <strong>Subterráneo -1</strong>.");
+            ptsP1.push([X_MC_HALL_V, Y_MC_SUR_H], [815, Y_MC_SUR_H], P1_MC_ASC);
+          } else {
+            steps.push("Baja por las <strong>Escaleras Subida y Bajada (sector sur)</strong> hacia el <strong>Subterráneo -1 de Miguel Claro</strong>.");
+            ptsP1.push(P1_MC_ESC_SUR);
+          }
+        } else if (isMCUpperFloor) {
+          if (isAcc) {
+            steps.push(`Rodea por el hall sur de Miguel Claro hasta los <strong>2 Ascensores</strong> y sube al <strong>${targetFloorLabel}</strong>.`);
+            ptsP1.push([X_MC_HALL_V, Y_MC_SUR_H], [815, Y_MC_SUR_H], P1_MC_ASC);
+          } else {
+            steps.push(`Sube por las <strong>Escaleras Subida y Bajada (lado Ed. Central)</strong> hacia el <strong>${targetFloorLabel} de Miguel Claro</strong>.`);
+            ptsP1.push(P1_MC_ESC_SUR);
+          }
+        }
+      }
+    }
+  } else {
+    // --- INICIO EN ENTRADA MIGUEL CLARO (NORTE) ---
+    steps.push("Ingresa por <strong>Entrada Miguel Claro</strong> (norte) y cruza los <strong>Torniquetes</strong>.");
+    ptsP1.push([720, 45], [720, 130]);
+
+    if (sala.piso === "P1" && sala.edificio === "MC") {
+      routeMiguelClaroP1FromNorth(ptsP1, steps, sala, X_MC_VERT_1, X_MC_VERT_2, Y_MC_CRUCE, NODE_ZONA_MC_N);
+    } else if (sala.piso === "M1_MC" || isMCUpperFloor) {
+      const nivelLabel = isMCUpperFloor ? targetFloorLabel : "Subterráneo -1";
+      const accion = isMCUpperFloor ? "sube" : "baja";
+      if (isAcc) {
+        steps.push(`Avanza por el corredor oriente de Miguel Claro hasta el núcleo sur y ${accion} por los <strong>2 Ascensores</strong> al <strong>${nivelLabel}</strong>.`);
+        ptsP1.push([720, 165], [X_MC_VERT_1, 165], [X_MC_VERT_1, Y_MC_CRUCE], [X_MC_VERT_2, Y_MC_CRUCE], [X_MC_VERT_2, Y_MC_SUR_H], [815, Y_MC_SUR_H], P1_MC_ASC);
+      } else {
+        steps.push(`Gira a la derecha pasando los torniquetes y ${accion} por las <strong>Escaleras Subida y Bajada (lado Entrada M.C)</strong> hacia el <strong>${nivelLabel}</strong>.`);
+        ptsP1.push([720, 165], [X_MC_VERT_1, 165], [X_MC_VERT_1, P1_MC_ESC_NORTE[1]], P1_MC_ESC_NORTE);
+      }
+    } else {
+      steps.push("Avanza hacia el sur por el corredor oriente de <strong>Miguel Claro</strong> bordeando los ascensores hasta la conexión sur.");
+      ptsP1.push([720, 165], [X_MC_VERT_1, 165], [X_MC_VERT_1, Y_MC_CRUCE], [X_MC_VERT_2, Y_MC_CRUCE], [X_MC_VERT_2, Y_MC_SUR_H], [X_MC_HALL_V, Y_MC_SUR_H], [X_MC_HALL_V, Y_MC_CONN]);
+
+      if (isAcc) {
+        steps.push("Cruza hacia el Edificio Central por la <strong>Bajada/Subida Silla de Ruedas</strong>.");
+        ptsP1.push([X_CEN_SR, Y_MC_CONN], [X_CEN_SR, 935], [X_CEN_PAS, 935]);
+      } else {
+        steps.push("Baja por las <strong>Escaleras Conexión con Miguel Claro</strong> hacia el Edificio Central.");
+        ptsP1.push([X_CEN_PAS, Y_MC_CONN]);
+      }
+
+      if (sala.piso === "P1" && sala.edificio === "CENTRAL") {
+        routeCentralP1FromNorth(ptsP1, steps, sala, X_CEN_PAS, Y_CEN_CAST);
+      } else if (sala.piso === "M1_CEN") {
+        steps.push("Gira a la derecha por el pasillo norte (sector Castaño) y baja por el centro de la <strong>Escalera Bajada a Lab (-1)</strong>.");
+        ptsP1.push([X_CEN_PAS, Y_CEN_CAST], [P1_CEN_ESC_CAST[0], Y_CEN_CAST], P1_CEN_ESC_CAST);
+      } else if (sala.piso === "P2_MM_CEN" && !isAcc && sala.codigo === "BIBLIOTECA") {
+        steps.push("Recorre el corredor del Edificio Central hacia el sur y sube al <strong>Piso 2</strong> por la <strong>Escalera Edificio Central (Solo Subida)</strong>.");
+        ptsP1.push([X_CEN_PAS, P1_CEN_ESC_SUB[1]], P1_CEN_ESC_SUB);
+      } else if (sala.piso === "P2_MM_CEN" && !isAcc && sala.edificio === "CENTRAL" && SALAS_CASTANO_P2.includes(sala.codigo)) {
+        steps.push("Gira inmediatamente a la derecha por el pasillo junto a <strong>Cafetería Castaño</strong> y sube directo al <strong>Piso 2</strong> por las <strong>Escaleras Castaño</strong>.");
+        ptsP1.push([X_CEN_PAS, Y_CEN_CAST], [P1_CEN_ESC_CAST[0], Y_CEN_CAST], P1_CEN_ESC_CAST);
+      } else if (sala.piso === "P2_MM_CEN" && !isAcc && sala.edificio === "CENTRAL") {
+        steps.push("Recorre el corredor del Edificio Central hacia el sur y sube directo al <strong>Piso 2</strong> por la <strong>Escalera Edificio Central (Solo Subida)</strong>.");
+        ptsP1.push([X_CEN_PAS, P1_CEN_ESC_SUB[1]], P1_CEN_ESC_SUB);
+      } else if (sala.piso === "P3_MM_CEN" && !isAcc && sala.edificio === "CENTRAL" && SALAS_CASTANO_P3.includes(sala.codigo)) {
+        steps.push("Gira inmediatamente a la derecha por el pasillo junto a <strong>Cafetería Castaño</strong> y sube directo al <strong>Piso 3</strong> por las <strong>Escaleras Castaño</strong>.");
+        ptsP1.push([X_CEN_PAS, Y_CEN_CAST], [P1_CEN_ESC_CAST[0], Y_CEN_CAST], P1_CEN_ESC_CAST);
+      } else if (sala.piso === "P3_MM_CEN" && !isAcc && sala.edificio === "CENTRAL") {
+        steps.push("Recorre el corredor del Edificio Central hacia el sur y sube directo al <strong>Piso 3</strong> por la <strong>Escalera Edificio Central (Solo Subida)</strong>.");
+        ptsP1.push([X_CEN_PAS, P1_CEN_ESC_SUB[1]], P1_CEN_ESC_SUB);
+      } else {
+        steps.push("Cruza todo el corredor del <strong>Edificio Central</strong> hacia el sur y entra a <strong>Manuel Montt</strong>.");
+        ptsP1.push([X_CEN_PAS, Y_MM_CONN], [X_MM_OESTE, Y_MM_CONN]);
+
+        if (sala.piso === "P1") {
+          routeManuelMonttP1FromNorth(ptsP1, steps, sala, X_MM_OESTE, X_MM_HALL, X_MM_DER, Y_MM_TRANSV, NODE_SALUD_MENTAL, NODE_SALA_AYUDA, NODE_CONSULTAS);
+        } else if (sala.piso === "M1_MM") {
+          if (isAcc) {
+            steps.push("Cruza al hall principal, toma el pasillo de Bajada Silla de Ruedas y baja en los <strong>2 Ascensores</strong> al <strong>Subterráneo -1</strong>.");
+            ptsP1.push([X_MM_OESTE, Y_MM_TRANSV], [X_MM_HALL, Y_MM_TRANSV], [X_MM_HALL, 2635], [930, 2635], [930, 2700], P1_MM_ASC);
+          } else {
+            steps.push("Avanza hasta el corredor transversal y baja por las <strong>Escaleras Grandes (Bajada a -1)</strong>.");
+            ptsP1.push([X_MM_OESTE, Y_MM_TRANSV], [P1_MM_ESC_LAB[0], Y_MM_TRANSV], P1_MM_ESC_LAB);
+          }
+        } else if (isMMUpperFloor) {
+          if (isAcc) {
+            steps.push(`Avanza al hall principal de Manuel Montt, toma el pasillo de Bajada Silla de Ruedas y sube en los <strong>2 Ascensores</strong> al <strong>${targetFloorLabel}</strong>.`);
+            ptsP1.push([X_MM_OESTE, Y_MM_TRANSV], [X_MM_HALL, Y_MM_TRANSV], [X_MM_HALL, 2635], [930, 2635], [930, 2700], P1_MM_ASC);
+          } else {
+            steps.push(`Avanza al hall principal y sube al <strong>${targetFloorLabel}</strong> por la <strong>Escalera Entrada Manuel Montt</strong>.`);
+            ptsP1.push([X_MM_OESTE, Y_MM_TRANSV], [X_MM_HALL, Y_MM_TRANSV], [X_MM_HALL, 2690], P1_MM_ESC_SUR);
+          }
+        }
+      }
+    }
+  }
+
+  routeByFloor.P1 = cleanOrthogonalPoints(ptsP1);
+
+  // --------------------------------------------------------------------------
+  // TRAMO EN PISO 2: MANUEL MONTT + EDIFICIO CENTRAL (OX=+800, OY=+1160)
+  // --------------------------------------------------------------------------
+  if (sala.piso === "P2_MM_CEN") {
+    const ptsP2 = [];
+    const X_MM2_OESTE = 860;
+    const X_MM2_DER   = 1380;
+    const Y_MM2_SUR   = 1765;
+    const Y_P2_CONN   = 925;
+    const X_CEN2_VERT = 1200;
+    const Y_CEN2_SUP  = 260;
+    const Y_CEN2_ALA  = 360;
+
+    const subioPorCastano = (!isAcc && ent === "MC" && sala.edificio === "CENTRAL" && SALAS_CASTANO_P2.includes(sala.codigo));
+    const subioPorCentral = (!isAcc && ent === "MC" && (sala.edificio === "CENTRAL" || sala.codigo === "BIBLIOTECA") && !subioPorCastano);
+
+    if (subioPorCastano) {
+      steps.push("Sales en el <strong>Piso 2</strong> por las <strong>Escaleras Castaño</strong> directamente al pasillo norte del Edificio Central.");
+      ptsP2.push([1010, 320], [1010, Y_CEN2_SUP]);
+
+      if (sala.codigo === "MALI-207") {
+        steps.push("Gira unos pasos a la izquierda hasta el acceso de <strong>Sala MALI-207</strong>.");
+        ptsP2.push([sala.x, Y_CEN2_SUP], [sala.x, sala.y]);
+      } else if (sala.codigo === "MALI-208" || sala.codigo === "IMPRESORAS" || !sala.accesible) {
+        steps.push(sala.accesible
+          ? `Avanza a la izquierda hacia el ala norte hasta <strong>${sala.nombre}</strong>.`
+          : "Avanza a la izquierda por el corredor norte pasando las <strong>escaleras pequeñas</strong> hasta tu destino.");
+        ptsP2.push([860, Y_CEN2_SUP], [860, Y_CEN2_ALA], [sala.x, Y_CEN2_ALA], [sala.x, sala.y]);
+      } else {
+        steps.push(`Gira a la derecha hacia el corredor principal y entra a <strong>${sala.nombre}</strong>.`);
+        ptsP2.push([X_CEN2_VERT, Y_CEN2_SUP], [X_CEN2_VERT, sala.y], [sala.x, sala.y]);
+      }
+    } else if (subioPorCentral) {
+      steps.push("Sales en el <strong>Piso 2</strong> por las <strong>Escaleras Edificio Central</strong> hacia el pasillo de conexión.");
+      ptsP2.push([980, 890], [980, Y_P2_CONN], [X_CEN2_VERT, Y_P2_CONN]);
+      if (sala.codigo === "BIBLIOTECA") {
+        steps.push("Cruza hacia el corredor izquierdo de Manuel Montt e ingresa directo por <strong>Entrada Biblioteca por Ed. Central</strong>.");
+        ptsP2.push([X_CEN2_VERT, Y_P2_CONN], [X_MM2_OESTE, Y_P2_CONN], [X_MM2_OESTE, 1330], [885, 1330]);
+      } else {
+        steps.push(`Avanza por el corredor principal del Edificio Central hasta el acceso de <strong>${sala.nombre}</strong>.`);
+        ptsP2.push([X_CEN2_VERT, sala.y], [sala.x, sala.y]);
+      }
+    } else {
+      if (isAcc) {
+        steps.push("Sales de los <strong>Ascensores de Manuel Montt (Piso 2)</strong> hacia el pasillo sur.");
+        ptsP2.push([1520, Y_MM2_SUR], [1465, Y_MM2_SUR]);
+      } else {
+        steps.push("Sales de la <strong>Escalera Entrada Manuel Montt (Piso 2)</strong> hacia el pasillo sur.");
+        ptsP2.push([1120, 1800], [1120, Y_MM2_SUR]);
+      }
+
+      if (sala.codigo === "BIBLIOTECA") {
+        steps.push("Sube por el corredor derecho hasta ingresar por la <strong>Entrada Biblioteca Manuel Montt</strong> (acceso más cercano).");
+        ptsP2.push([X_MM2_DER, Y_MM2_SUR], [X_MM2_DER, 1395]);
+      } else if (sala.edificio === "MM") {
+        if (sala.codigo === "MNSR-201" || sala.codigo === "MNSR-202" || sala.codigo === "MNSR-203") {
+          steps.push(`Toma el corredor derecho de Manuel Montt hasta el acceso de <strong>${sala.nombre}</strong>.`);
+          ptsP2.push([X_MM2_DER, Y_MM2_SUR], [X_MM2_DER, sala.y], [sala.x, sala.y]);
+        } else if (sala.codigo === "OFICINAS-MM-P2") {
+          steps.push("Avanza hacia la izquierda, sube por el corredor izquierdo y entra por <strong>Entrada Oficinas</strong>.");
+          ptsP2.push([X_MM2_OESTE, Y_MM2_SUR], [X_MM2_OESTE, sala.y], [sala.x, sala.y]);
+        }
+      } else {
+        steps.push("Avanza por el corredor izquierdo de Manuel Montt hasta el <strong>Pasillo Conexión Ed. Central / Manuel Montt</strong>.");
+        ptsP2.push([X_MM2_OESTE, Y_MM2_SUR], [X_MM2_OESTE, Y_P2_CONN], [X_CEN2_VERT, Y_P2_CONN]);
+
+        if (sala.codigo === "MALI-207") {
+          steps.push("Recorre todo el pasillo principal del Edificio Central hacia el norte hasta <strong>Sala MALI-207</strong>.");
+          ptsP2.push([X_CEN2_VERT, Y_CEN2_SUP], [sala.x, Y_CEN2_SUP], [sala.x, sala.y]);
+        } else if (sala.codigo === "MALI-208" || sala.codigo === "IMPRESORAS" || !sala.accesible) {
+          steps.push(sala.accesible
+            ? `Avanza hasta el extremo norte del pasillo central y gira a la izquierda hacia <strong>${sala.nombre}</strong>.`
+            : "Recorre el corredor norte pasando las <strong>escaleras pequeñas</strong> hasta tu destino.");
+          ptsP2.push([X_CEN2_VERT, Y_CEN2_SUP], [860, Y_CEN2_SUP], [860, Y_CEN2_ALA], [sala.x, Y_CEN2_ALA], [sala.x, sala.y]);
+        } else {
+          steps.push(`Avanza por el corredor principal del Edificio Central hasta el acceso de <strong>${sala.nombre}</strong>.`);
+          ptsP2.push([X_CEN2_VERT, sala.y], [sala.x, sala.y]);
+        }
+      }
+    }
+
+    routeByFloor.P2_MM_CEN = cleanOrthogonalPoints(ptsP2);
+
+  // --------------------------------------------------------------------------
+  // TRAMO EN PISO 3: MANUEL MONTT + EDIFICIO CENTRAL (OX=+800, OY=+1160)
+  // --------------------------------------------------------------------------
+  } else if (sala.piso === "P3_MM_CEN") {
+    const ptsP3 = [];
+    const X_MM3_DER   = 1380;
+    const Y_MM3_SUR   = 1765;
+    const Y_P3_CONN   = 925;
+    const X_CEN3_VERT = 1200;
+    const Y_CEN3_SUP  = 260;
+
+    if (sala.edificio === "MM") {
+      if (isAcc) {
+        steps.push("Sales de los <strong>Ascensores de Manuel Montt (Piso 3)</strong> hacia el pasillo sur.");
+        ptsP3.push([1520, Y_MM3_SUR], [1465, Y_MM3_SUR]);
+      } else {
+        steps.push("Sales de la <strong>Escalera Entrada Manuel Montt (Piso 3)</strong> hacia el pasillo sur.");
+        ptsP3.push([1120, 1800], [1120, Y_MM3_SUR]);
+      }
+      steps.push(`Toma el corredor derecho de Manuel Montt hasta el acceso de <strong>${sala.nombre}</strong>.`);
+      ptsP3.push([X_MM3_DER, Y_MM3_SUR], [X_MM3_DER, sala.y], [sala.x, sala.y]);
+    } else {
+      const subioPorCastano3 = (ent === "MC" && SALAS_CASTANO_P3.includes(sala.codigo));
+      if (subioPorCastano3) {
+        steps.push("Sales en el <strong>Piso 3</strong> por las <strong>Escaleras Castaño</strong> directamente al pasillo norte del Edificio Central.");
+        ptsP3.push([1010, 320], [1010, Y_CEN3_SUP]);
+        if (sala.codigo === "MALI-307" || sala.codigo === "COMPUTADORES-IMPRIMIR") {
+          steps.push(`Gira a la izquierda por el pasillo superior hasta <strong>${sala.nombre}</strong>.`);
+          ptsP3.push([sala.x, Y_CEN3_SUP], [sala.x, sala.y]);
+        } else {
+          steps.push(`Gira a la derecha hacia el corredor principal y entra a <strong>${sala.nombre}</strong>.`);
+          ptsP3.push([X_CEN3_VERT, Y_CEN3_SUP], [X_CEN3_VERT, sala.y], [sala.x, sala.y]);
+        }
+      } else {
+        steps.push("Sales en el <strong>Piso 3</strong> por las <strong>Escaleras Edificio Central</strong> hacia el pasillo de conexión.");
+        ptsP3.push([1060, 890], [1060, Y_P3_CONN], [X_CEN3_VERT, Y_P3_CONN]);
+        if (sala.codigo === "MALI-307" || sala.codigo === "COMPUTADORES-IMPRIMIR") {
+          steps.push(`Recorre todo el corredor del Edificio Central hacia el norte y gira a la izquierda hasta <strong>${sala.nombre}</strong>.`);
+          ptsP3.push([X_CEN3_VERT, Y_CEN3_SUP], [sala.x, Y_CEN3_SUP], [sala.x, sala.y]);
+        } else {
+          steps.push(`Avanza por el corredor principal del Edificio Central hasta el acceso de <strong>${sala.nombre}</strong>.`);
+          ptsP3.push([X_CEN3_VERT, sala.y], [sala.x, sala.y]);
+        }
+      }
+    }
+
+    routeByFloor.P3_MM_CEN = cleanOrthogonalPoints(ptsP3);
+
+  // --------------------------------------------------------------------------
+  // TRAMO EN PISOS 4 Y 5: MANUEL MONTT
+  // --------------------------------------------------------------------------
+  } else if (sala.piso === "P4_MM" || sala.piso === "P5_MM") {
+    const ptsMM = [];
+    const X_MM_DER  = 580;
+    const Y_MM_SUR  = 610;
+    const Y_MM_SUP  = 210;
+
+    if (isAcc) {
+      steps.push(`Sales de los <strong>Ascensores de Manuel Montt (${targetFloorLabel})</strong> hacia el pasillo sur.`);
+      ptsMM.push([720, 600], [665, 600], [665, Y_MM_SUR]);
+    } else {
+      steps.push(`Sales de la <strong>Escalera Entrada Manuel Montt (${targetFloorLabel})</strong> hacia el pasillo sur.`);
+      ptsMM.push([320, 640], [320, Y_MM_SUR]);
+    }
+
+    if (sala.codigo.endsWith("01") || sala.codigo.endsWith("02") || sala.codigo.endsWith("03")) {
+      steps.push(`Toma el corredor derecho hasta el acceso de <strong>${sala.nombre}</strong>.`);
+      ptsMM.push([X_MM_DER, Y_MM_SUR], [X_MM_DER, sala.y], [sala.x, sala.y]);
+    } else if (sala.codigo.endsWith("04")) {
+      steps.push(`Recorre el corredor derecho hasta el extremo norte frente a <strong>${sala.nombre}</strong>.`);
+      ptsMM.push([X_MM_DER, Y_MM_SUR], [X_MM_DER, Y_MM_SUP], [sala.x, Y_MM_SUP]);
+    } else if (sala.codigo === "OFICINA-AYUDA-P4") {
+      steps.push("Sube por el corredor derecho hasta el pasillo superior y recórrelo completo hacia la izquierda hasta <strong>Oficina Ayuda a Estudiantes</strong>.");
+      ptsMM.push([X_MM_DER, Y_MM_SUR], [X_MM_DER, Y_MM_SUP], [sala.x, Y_MM_SUP]);
+    } else {
+      steps.push(`Sube por el corredor derecho hasta el pasillo superior y avanza hasta <strong>${sala.nombre}</strong>.`);
+      ptsMM.push([X_MM_DER, Y_MM_SUR], [X_MM_DER, Y_MM_SUP], [sala.x, Y_MM_SUP], [sala.x, sala.y]);
+    }
+
+    routeByFloor[sala.piso] = cleanOrthogonalPoints(ptsMM);
+
+  // --------------------------------------------------------------------------
+  // TRAMO EN PISOS 3, 4 Y 5: MIGUEL CLARO
+  // --------------------------------------------------------------------------
+  } else if (sala.piso === "P3_MC" || sala.piso === "P4_MC" || sala.piso === "P5_MC") {
+    const ptsMC = [];
+    const X_PAS_MC = 420;
+    const Y_PAS_N  = 165;
+    const Y_PAS_S  = sala.piso === "P3_MC" ? 1145 : (sala.piso === "P4_MC" ? 1190 : 1170);
+    const Y_ESC_S  = sala.piso === "P3_MC" ? 1145 : (sala.piso === "P4_MC" ? 1175 : 1155);
+    const Y_ASC    = sala.piso === "P3_MC" ? 1055 : (sala.piso === "P4_MC" ? 1070 : 1065);
+
+    if (isAcc) {
+      steps.push(`Sales de los <strong>Ascensores Miguel Claro (${targetFloorLabel})</strong> hacia el pasillo principal.`);
+      ptsMC.push([520, Y_ASC], [X_PAS_MC, Y_ASC]);
+      if (sala.codigo.startsWith("BANO-HOMBRES")) {
+        steps.push("Baja unos pasos al pasillo sur y gira a la derecha hacia <strong>Baño Hombres</strong>.");
+        ptsMC.push([X_PAS_MC, Y_PAS_S], [sala.x, Y_PAS_S]);
+      } else if (sala.codigo.startsWith("BANO-MUJERES")) {
+        steps.push("Recorre el corredor principal hacia el extremo norte y gira a la derecha hacia <strong>Baño Mujeres</strong>.");
+        ptsMC.push([X_PAS_MC, Y_PAS_N], [sala.x, Y_PAS_N]);
+      } else {
+        steps.push(`Avanza por el pasillo principal hasta el acceso de <strong>${sala.nombre}</strong>.`);
+        ptsMC.push([X_PAS_MC, sala.y], [sala.x, sala.y]);
+      }
+    } else if (ent === "MC") {
+      steps.push(`Sales de las <strong>Escaleras Subida (lado Entrada M.C)</strong> hacia el pasillo norte del ${targetFloorLabel}.`);
+      ptsMC.push([260, Y_PAS_N], [X_PAS_MC, Y_PAS_N]);
+      if (sala.codigo.startsWith("BANO-MUJERES")) {
+        steps.push("Avanza recto hacia la derecha hasta <strong>Baño Mujeres</strong>.");
+        ptsMC.push([sala.x, Y_PAS_N]);
+      } else if (sala.codigo.startsWith("BANO-HOMBRES")) {
+        steps.push("Recorre todo el pasillo principal hacia el sur y gira a la izquierda hasta <strong>Baño Hombres</strong>.");
+        ptsMC.push([X_PAS_MC, Y_PAS_S], [sala.x, Y_PAS_S]);
+      } else {
+        steps.push(`Toma el corredor principal hacia el sur hasta el acceso de <strong>${sala.nombre}</strong>.`);
+        ptsMC.push([X_PAS_MC, sala.y], [sala.x, sala.y]);
+      }
+    } else {
+      steps.push(`Sales de las <strong>Escaleras Subida (lado Ed. Central)</strong> hacia el pasillo sur del ${targetFloorLabel}.`);
+      ptsMC.push([260, Y_ESC_S], [X_PAS_MC, Y_ESC_S]);
+      if (sala.codigo.startsWith("BANO-HOMBRES")) {
+        steps.push("Avanza recto hacia la derecha hasta <strong>Baño Hombres</strong>.");
+        ptsMC.push([X_PAS_MC, Y_PAS_S], [sala.x, Y_PAS_S]);
+      } else if (sala.codigo.startsWith("BANO-MUJERES")) {
+        steps.push("Recorre todo el pasillo principal hacia el norte y gira a la derecha hasta <strong>Baño Mujeres</strong>.");
+        ptsMC.push([X_PAS_MC, Y_PAS_N], [sala.x, Y_PAS_N]);
+      } else {
+        steps.push(`Sube por el corredor principal hasta el acceso de <strong>${sala.nombre}</strong>.`);
+        ptsMC.push([X_PAS_MC, sala.y], [sala.x, sala.y]);
+      }
+    }
+
+    routeByFloor[sala.piso] = cleanOrthogonalPoints(ptsMC);
+
+  // --------------------------------------------------------------------------
+  // TRAMO EN PISO 2: MIGUEL CLARO
+  // --------------------------------------------------------------------------
+  } else if (sala.piso === "P2_MC") {
+    const ptsP2 = [];
+    const X_PAS_MC = 165;
+    const Y_PAS_N  = 135;
+    const Y_PAS_S  = 985;
+
+    if (isAcc) {
+      steps.push("Sales de los <strong>Ascensores (Piso 2)</strong> hacia el pasillo sur de Miguel Claro.");
+      ptsP2.push([450, 950], [450, Y_PAS_S]);
+      if (sala.codigo === "BANO-HOMBRES-MC-P2") {
+        steps.push("Gira a la derecha hacia <strong>Baño Hombres</strong>.");
+        ptsP2.push([sala.x, Y_PAS_S]);
+      } else {
+        steps.push("Avanza a la izquierda hacia el corredor principal de salas.");
+        ptsP2.push([275, Y_PAS_S], [275, 940], [X_PAS_MC, 940]);
+        if (sala.codigo === "BANO-MUJERES-MC-P2") {
+          steps.push("Recorre el corredor hacia el norte y gira a la derecha hasta <strong>Baño Mujeres</strong>.");
+          ptsP2.push([X_PAS_MC, Y_PAS_N], [sala.x, Y_PAS_N]);
+        } else {
+          steps.push(`Sube por el corredor principal hasta el acceso de <strong>${sala.nombre}</strong>.`);
+          ptsP2.push([X_PAS_MC, sala.y], [sala.x, sala.y]);
+        }
+      }
+    } else if (ent === "MC") {
+      steps.push("Sales de la <strong>Escalera Entrada Miguel Claro</strong> hacia el pasillo norte del Piso 2.");
+      ptsP2.push([270, 70], [360, 70], [360, Y_PAS_N]);
+      if (sala.codigo === "BANO-MUJERES-MC-P2") {
+        steps.push("Avanza a la derecha por el pasillo norte hasta <strong>Baño Mujeres</strong>.");
+        ptsP2.push([sala.x, Y_PAS_N]);
+      } else if (sala.codigo === "BANO-HOMBRES-MC-P2") {
+        steps.push("Recorre todo el corredor principal hacia el sur y gira a la izquierda hasta <strong>Baño Hombres</strong>.");
+        ptsP2.push([X_PAS_MC, Y_PAS_N], [X_PAS_MC, 940], [275, 940], [275, Y_PAS_S], [sala.x, Y_PAS_S]);
+      } else {
+        steps.push(`Toma el corredor principal hacia el sur hasta el acceso de <strong>${sala.nombre}</strong>.`);
+        ptsP2.push([X_PAS_MC, Y_PAS_N], [X_PAS_MC, sala.y], [sala.x, sala.y]);
+      }
+    } else {
+      steps.push("Sales de la <strong>Escalera Conexión Central</strong> hacia el pasillo sur del Piso 2.");
+      ptsP2.push([270, 995], [320, 995], [320, Y_PAS_S]);
+      if (sala.codigo === "BANO-HOMBRES-MC-P2") {
+        steps.push("Avanza recto hacia la derecha hasta <strong>Baño Hombres</strong>.");
+        ptsP2.push([sala.x, Y_PAS_S]);
+      } else {
+        steps.push("Ingresa al corredor principal de Miguel Claro Piso 2.");
+        ptsP2.push([275, Y_PAS_S], [275, 940], [X_PAS_MC, 940]);
+        if (sala.codigo === "BANO-MUJERES-MC-P2") {
+          steps.push("Recorre el corredor hacia el norte y gira a la derecha hasta <strong>Baño Mujeres</strong>.");
+          ptsP2.push([X_PAS_MC, Y_PAS_N], [sala.x, Y_PAS_N]);
+        } else {
+          steps.push(`Sube por el corredor principal hasta el acceso de <strong>${sala.nombre}</strong>.`);
+          ptsP2.push([X_PAS_MC, sala.y], [sala.x, sala.y]);
+        }
+      }
+    }
+    routeByFloor.P2_MC = cleanOrthogonalPoints(ptsP2);
+
+  // --------------------------------------------------------------------------
+  // TRAMOS EN SUBTERRÁNEOS -1
+  // --------------------------------------------------------------------------
+  } else if (sala.piso === "M1_MM") {
+    const ptsM1 = [];
+    const X_PAS_VERT = 445;
+    const Y_PAS_NORTE = 450;
+
+    if (isAcc) {
+      steps.push("Sales del <strong>Ascensor (-1)</strong> hacia el pasillo principal del subterráneo.");
+      ptsM1.push([550, 905], [515, 905], [X_PAS_VERT, 905]);
+    } else {
+      steps.push("Sales por el acceso norte de las <strong>Escaleras Grandes</strong> hacia el corredor superior del subterráneo.");
+      ptsM1.push([295, 515], [295, Y_PAS_NORTE], [X_PAS_VERT, Y_PAS_NORTE]);
+    }
+
+    if (sala.codigo === "AUDITORIO-MM") {
+      steps.push("Avanza hacia el norte por el pasillo hasta la <strong>Entrada Auditorio Manuel Montt</strong>.");
+      ptsM1.push([X_PAS_VERT, Y_PAS_NORTE], [425, Y_PAS_NORTE], [425, 375]);
+    } else if (sala.codigo === "BANOS-MM-M1") {
+      steps.push("Avanza hacia el extremo sur pasando el núcleo de ascensores hasta <strong>Baños -1</strong>.");
+      ptsM1.push([X_PAS_VERT, 905], [515, 905], [515, 955]);
+    } else {
+      steps.push(`Camina por el pasillo principal hasta el acceso de <strong>${sala.nombre}</strong>.`);
+      ptsM1.push([X_PAS_VERT, sala.y], [sala.x, sala.y]);
+    }
+    routeByFloor.M1_MM = cleanOrthogonalPoints(ptsM1);
+
+  } else if (sala.piso === "M1_CEN") {
+    const ptsM1 = [];
+    const X_PAS_CEN = 507;
+    const Y_PAS_SUP = 355;
+
+    steps.push("Bajas por las <strong>Escaleras de Laboratorios</strong> e ingresas al corredor superior del subterráneo -1.");
+    ptsM1.push([230, 400], [230, Y_PAS_SUP]);
+
+    if (sala.codigo === "BANOS-LAB") {
+      steps.push("Gira inmediatamente a la izquierda hacia <strong>Baños Laboratorios</strong>.");
+      ptsM1.push([sala.x, sala.y]);
+    } else if (sala.codigo === "SALA-MATERIALES" || sala.codigo === "BODEGA-CEN") {
+      steps.push(`Avanza por el pasillo superior hacia el acceso de <strong>${sala.nombre}</strong>.`);
+      ptsM1.push([sala.x, Y_PAS_SUP], [sala.x, sala.y]);
+    } else if (sala.codigo === "OFICINA-PROF-M1") {
+      steps.push("Recorre el pasillo superior hasta el extremo derecho donde está <strong>Oficina Profesor</strong>.");
+      ptsM1.push([sala.x, Y_PAS_SUP]);
+    } else {
+      steps.push(`Gira a la derecha por el corredor central de laboratorios hasta <strong>${sala.nombre}</strong>.`);
+      ptsM1.push([X_PAS_CEN, Y_PAS_SUP], [X_PAS_CEN, sala.y], [sala.x, sala.y]);
+    }
+    routeByFloor.M1_CEN = cleanOrthogonalPoints(ptsM1);
+
+  } else if (sala.piso === "M1_MC") {
+    const ptsM1 = [];
+    const X_PAS_MC = 165;
+    const Y_PAS_N  = 135;
+    const Y_PAS_S  = 985;
+
+    if (isAcc) {
+      steps.push("Sales de los <strong>Ascensores (-1)</strong> hacia el pasillo sur de Miguel Claro.");
+      ptsM1.push([450, 950], [450, Y_PAS_S]);
+      if (sala.codigo === "BANO-HOMBRES-MC-M1") {
+        steps.push("Gira a la derecha hacia <strong>Baño Hombres</strong>.");
+        ptsM1.push([sala.x, Y_PAS_S]);
+      } else {
+        steps.push("Avanza a la izquierda hacia el corredor principal de salas.");
+        ptsM1.push([275, Y_PAS_S], [275, 940], [X_PAS_MC, 940]);
+        if (sala.codigo === "BANO-MUJERES-MC-M1") {
+          steps.push("Recorre el corredor hacia el norte y gira a la derecha hasta <strong>Baño Mujeres</strong>.");
+          ptsM1.push([X_PAS_MC, Y_PAS_N], [sala.x, Y_PAS_N]);
+        } else {
+          steps.push(`Sube por el corredor principal hasta el acceso de <strong>${sala.nombre}</strong>.`);
+          ptsM1.push([X_PAS_MC, sala.y], [sala.x, sala.y]);
+        }
+      }
+    } else if (ent === "MC") {
+      steps.push("Sales de la <strong>Escalera Entrada Miguel Claro</strong> hacia el pasillo norte del subterráneo.");
+      ptsM1.push([270, 70], [360, 70], [360, Y_PAS_N]);
+      if (sala.codigo === "BANO-MUJERES-MC-M1") {
+        steps.push("Avanza a la derecha por el pasillo norte hasta <strong>Baño Mujeres</strong>.");
+        ptsM1.push([sala.x, Y_PAS_N]);
+      } else if (sala.codigo === "BANO-HOMBRES-MC-M1") {
+        steps.push("Recorre todo el corredor principal hacia el sur y gira a la izquierda hasta <strong>Baño Hombres</strong>.");
+        ptsM1.push([X_PAS_MC, Y_PAS_N], [X_PAS_MC, 940], [275, 940], [275, Y_PAS_S], [sala.x, Y_PAS_S]);
+      } else {
+        steps.push(`Toma el corredor principal hacia el sur hasta el acceso de <strong>${sala.nombre}</strong>.`);
+        ptsM1.push([X_PAS_MC, Y_PAS_N], [X_PAS_MC, sala.y], [sala.x, sala.y]);
+      }
+    } else {
+      steps.push("Sales de la <strong>Escalera Conexión Central</strong> hacia el pasillo sur del subterráneo.");
+      ptsM1.push([270, 995], [320, 995], [320, Y_PAS_S]);
+      if (sala.codigo === "BANO-HOMBRES-MC-M1") {
+        steps.push("Avanza recto hacia la derecha hasta <strong>Baño Hombres</strong>.");
+        ptsM1.push([sala.x, Y_PAS_S]);
+      } else {
+        steps.push("Ingresa al corredor principal de Miguel Claro -1.");
+        ptsM1.push([275, Y_PAS_S], [275, 940], [X_PAS_MC, 940]);
+        if (sala.codigo === "BANO-MUJERES-MC-M1") {
+          steps.push("Recorre el corredor hacia el norte y gira a la derecha hasta <strong>Baño Mujeres</strong>.");
+          ptsM1.push([X_PAS_MC, Y_PAS_N], [sala.x, Y_PAS_N]);
+        } else {
+          steps.push(`Sube por el corredor principal hasta el acceso de <strong>${sala.nombre}</strong>.`);
+          ptsM1.push([X_PAS_MC, sala.y], [sala.x, sala.y]);
+        }
+      }
+    }
+    routeByFloor.M1_MC = cleanOrthogonalPoints(ptsM1);
+  }
+
+  steps.push(`Llegas a tu destino: <strong>${sala.nombre}</strong>.`);
+  stepsEl.innerHTML = steps.map(s => `<li>${s}</li>`).join("");
+
+  switchFloor(sala.piso);
+}
+
+function appendCastanoPath(pts, steps, sala, X_CEN_PAS, Y_CEN_CAST) {
+  steps.push("Ingresa por el corredor de acceso a <strong>Castaño</strong>, rodea los muros divisorios a través de la <strong>Bajada Silla de Ruedas</strong> e ingresa a <strong>Cafetería Castaño</strong>.");
+  pts.push([X_CEN_PAS, Y_CEN_CAST], [305, Y_CEN_CAST], [305, 990], [255, 990], [255, 845], [225, 845], [225, 920], [sala.x, 920]);
+}
+
+function routeCentralP1FromSouth(pts, steps, sala, X_CEN_PAS, Y_CEN_CAST) {
+  if (sala.codigo === "CAFETERIA-CASTANO") {
+    appendCastanoPath(pts, steps, sala, X_CEN_PAS, Y_CEN_CAST);
+  } else if (sala.codigo === "CARPA-EST-CEN") {
+    steps.push("Avanza por el corredor central hasta el acceso de <strong>Carpa Estudiantes</strong>.");
+    pts.push([X_CEN_PAS, sala.y], [sala.x, sala.y]);
+  } else {
+    steps.push("Avanza por el corredor central hasta ubicar la puerta sobre el costado derecho.");
+    pts.push([X_CEN_PAS, sala.y], [sala.x, sala.y]);
+  }
+}
+
+function routeCentralP1FromNorth(pts, steps, sala, X_CEN_PAS, Y_CEN_CAST) {
+  if (sala.codigo === "CAFETERIA-CASTANO") {
+    appendCastanoPath(pts, steps, sala, X_CEN_PAS, Y_CEN_CAST);
+  } else if (sala.codigo === "CARPA-EST-CEN") {
+    steps.push("Avanza hacia el sur por el corredor central hasta el acceso de <strong>Carpa Estudiantes</strong>.");
+    pts.push([X_CEN_PAS, sala.y], [sala.x, sala.y]);
+  } else {
+    steps.push("Avanza hacia el sur por el corredor central hasta el costado izquierdo.");
+    pts.push([X_CEN_PAS, sala.y], [sala.x, sala.y]);
+  }
+}
+
+function routeMiguelClaroP1FromSouth(pts, steps, sala, X_MC_VERT_2, X_MC_HALL_V, Y_MC_SUR_H, NODE_ZONA_MC_S) {
+  if (sala.codigo === "ZONA-EST-MC") {
+    steps.push("Avanza recto por el hall sur de Miguel Claro hasta la <strong>entrada de Zona Estudiantes (desde Centro)</strong>.");
+    pts.push(NODE_ZONA_MC_S);
+  } else {
+    steps.push("Rodea por el hall sur evitando los ascensores y toma el corredor oriente frente a las salas de talleres.");
+    pts.push([X_MC_HALL_V, Y_MC_SUR_H], [X_MC_VERT_2, Y_MC_SUR_H], [X_MC_VERT_2, sala.y], [sala.x, sala.y]);
+  }
+}
+
+function routeMiguelClaroP1FromNorth(pts, steps, sala, X_MC_VERT_1, X_MC_VERT_2, Y_MC_CRUCE, NODE_ZONA_MC_N) {
+  if (sala.codigo === "ZONA-EST-MC") {
+    steps.push("Pasando los torniquetes, ingresa directo por la <strong>entrada de Zona Estudiantes (desde Miguel Claro)</strong>.");
+    pts.push(NODE_ZONA_MC_N);
+  } else {
+    steps.push("Cruza por el corredor transversal superior hacia el corredor oriente frente a las salas de talleres.");
+    pts.push([720, 165], [X_MC_VERT_1, 165], [X_MC_VERT_1, Y_MC_CRUCE], [X_MC_VERT_2, Y_MC_CRUCE], [X_MC_VERT_2, sala.y], [sala.x, sala.y]);
+  }
+}
+
+function routeManuelMonttP1FromNorth(pts, steps, sala, X_MM_OESTE, X_MM_HALL, X_MM_DER, Y_MM_TRANSV, NODE_SALUD_MENTAL, NODE_SALA_AYUDA, NODE_CONSULTAS) {
+  if (sala.codigo === "CARPA-EST-MM") {
+    steps.push("Gira inmediatamente a la izquierda por los corredores interiores hasta la <strong>entrada de Carpa Estudiantes</strong>.");
+    pts.push([X_MM_OESTE, 2005], [715, 2005], [715, 2025], [910, 2025], [910, 1995], [960, 1995], [960, 1965], [1215, 1965]);
+  } else if (sala.codigo === "ENFERMERIA" || sala.codigo === "SALA-PROFES") {
+    pts.push([X_MM_OESTE, sala.y], [sala.x, sala.y]);
+  } else if (sala.codigo === "SALUD-MENTAL") {
+    steps.push("Avanza hacia el sur por el corredor izquierdo hasta el <strong>acceso superior de Oficinas Salud Mental</strong>.");
+    pts.push(NODE_SALUD_MENTAL);
+  } else if (sala.codigo === "SALA-CONSULTAS") {
+    steps.push("Baja hasta el corredor transversal y sube por el pasillo interior derecho hasta la <strong>entrada de Sala de Consultas</strong>.");
+    pts.push([X_MM_OESTE, Y_MM_TRANSV], [NODE_CONSULTAS[0], Y_MM_TRANSV], NODE_CONSULTAS);
+  } else if (sala.codigo === "CAFETERIA-MM") {
+    pts.push([X_MM_OESTE, Y_MM_TRANSV], [X_MM_DER, Y_MM_TRANSV], [X_MM_DER, sala.y], [sala.x, sala.y]);
+  } else {
+    steps.push("Avanza hasta el corredor transversal, cruza al hall principal y entra por el <strong>acceso superior de Sala de Ayuda</strong>.");
+    pts.push([X_MM_OESTE, Y_MM_TRANSV], [X_MM_HALL, Y_MM_TRANSV], [X_MM_HALL, 2635], [NODE_SALA_AYUDA[0], 2635], NODE_SALA_AYUDA);
+  }
+}
+
+function cleanOrthogonalPoints(raw) {
+  if (raw.length < 2) return raw;
+  const out = [raw[0]];
+  for (let i = 1; i < raw.length; i++) {
+    const prev = out[out.length - 1];
+    const curr = raw[i];
+    if (prev[0] === curr[0] && prev[1] === curr[1]) continue;
+    if (out.length >= 2) {
+      const pprev = out[out.length - 2];
+      if ((pprev[0] === prev[0] && prev[0] === curr[0]) || (pprev[1] === prev[1] && prev[1] === curr[1])) {
+        out[out.length - 1] = curr;
+        continue;
+      }
+    }
+    out.push(curr);
+  }
+  return out;
+}
+
+/* ============================================================================
+   RENDERIZADO DE TODOS LOS PLANOS (PISOS -1 AL 5)
+   ============================================================================ */
+function renderMap() {
+  const svg = document.getElementById("campusMap");
+  const isAcc = document.getElementById("accessibleToggle").checked;
+  const routeColor = isAcc ? "#059669" : "#ef4444";
+
+  const makeHelpers = (OX, OY) => {
+    const corridors = (rects, fill = "#f8fafc", stroke = "#475569") => {
+      const outlines = rects.map(([x, y, w, h]) =>
+        `<rect x="${x + OX}" y="${y + OY}" width="${w}" height="${h}" fill="${stroke}" stroke="${stroke}" stroke-width="2.5" />`
+      ).join("");
+      const fills = rects.map(([x, y, w, h]) =>
+        `<rect x="${x + OX}" y="${y + OY}" width="${w}" height="${h}" fill="${fill}" stroke="none" />`
+      ).join("");
+      return `<g>${outlines}${fills}</g>`;
+    };
+
+    const box = (x, y, w, h, fill, stroke = "#334155", label = "", opts = {}) => {
+      const rx = x + OX, ry = y + OY;
+      const fs = opts.fontSize || 11;
+      const fw = opts.fontWeight || "700";
+      const col = opts.color || "#0f172a";
+      const rot = opts.rotate ? `transform="rotate(${opts.rotate} ${rx + w/2} ${ry + h/2})"` : "";
+      const lines = label.split("\n");
+      const textHtml = label ? lines.map((ln, idx) => {
+        const dy = (idx - (lines.length - 1) / 2) * (fs + 3);
+        return `<text x="${rx + w/2}" y="${ry + h/2 + dy + 4}" text-anchor="middle" font-size="${fs}" font-weight="${fw}" fill="${col}" ${rot}>${ln}</text>`;
+      }).join("") : "";
+      return `<rect x="${rx}" y="${ry}" width="${w}" height="${h}" fill="${fill}" stroke="${stroke}" stroke-width="${stroke === 'none' ? 0 : 1.5}" />${textHtml}`;
+    };
+
+    return { corridors, box };
+  };
+
+  let html = `
+    <defs>
+      <marker id="arrowHead" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="${routeColor}" />
+      </marker>
+    </defs>
+  `;
+
+  if (currentFloor === "P1") {
+    const OX = 250, OY = 1750;
+    const { corridors, box } = makeHelpers(OX, OY);
+    html += `
+      <polygon points="
+        ${160+OX},${-1720+OY} ${840+OX},${-1720+OY} ${840+OX},${-1080+OY}
+        ${505+OX},${-1080+OY} ${505+OX},${-1090+OY} ${305+OX},${-1090+OY}
+        ${305+OX},${-1080+OY} ${160+OX},${-1080+OY}"
+        fill="#ffe4e6" stroke="#9f1239" stroke-width="1.5" />
+
+      ${corridors([
+        [360, -1720, 40, 630], [400, -1582.5, 50, 50], [450, -1622.5, 40, 90],
+        [490, -1572.5, 160, 40], [600, -1720, 50, 620], [400, -1190, 200, 40],
+        [305, -1100, 200, 140], [505, -1020, 125, 60]
+      ])}
+
+      <text x="${475+OX}" y="${-1360+OY}" text-anchor="middle" font-size="13" font-weight="800" fill="#881337" opacity="0.75">ZONA ESTUDIANTES</text>
+      ${box(160, -1720, 200, 100, "#fef08a", "#ca8a04", "ESCALERAS SUBIDA Y BAJADA", { fontSize: 10 })}
+      ${box(430, -1720, 82.5, 20, "#facc15", "#ca8a04", "ENTRADA MC", { fontSize: 8.5 })}
+      ${box(412.5, -1637.5, 100, 15, "#bbf7d0", "#059669", "TORNIQUETES", { fontSize: 8 })}
+      ${box(540, -1720, 15, 60, "#fecaca", "#dc2626", "")}
+      ${box(512.5, -1660, 70, 60, "#e2e8f0", "#475569", "SILLA DE\nGUARDIA", { fontSize: 9 })}
+      ${box(398, -1720, 15, 100, "#475569", "#1e293b", "")}
+      ${box(160, -1620, 200, 15, "#475569", "#1e293b", "")}
+      ${box(222.5, -1470, 120, 15, "#475569", "#1e293b", "")}
+      ${box(222.5, -1280, 120, 15, "#475569", "#1e293b", "")}
+      ${box(505, -1095, 335, 15, "#475569", "#1e293b", "")}
+      ${box(160, -1095, 145, 15, "#475569", "#1e293b", "")}
+      ${box(650, -1720, 190, 110, "#dbeafe", "#2563eb", "SALA DE TALLERES (1)", { fontSize: 10 })}
+      ${box(650, -1610, 190, 110, "#dbeafe", "#2563eb", "SALA DE TALLERES (2)", { fontSize: 10 })}
+      ${box(650, -1420, 190, 110, "#dbeafe", "#2563eb", "SALA DE TALLERES (3)", { fontSize: 10 })}
+      ${box(650, -1310, 190, 110, "#dbeafe", "#2563eb", "SALA DE TALLERES (4)", { fontSize: 10 })}
+      ${box(676.5, -1192, 153.5, 90, "#fed7aa", "#ea580c", "CAFETERÍA\nMIGUEL CLARO", { fontSize: 10 })}
+      ${box(160, -1080, 145, 120, "#fef08a", "#ca8a04", "ESCALERAS\nSUBIDA Y BAJADA", { fontSize: 10 })}
+      ${box(505, -1080, 125, 60, "#bbf7d0", "#059669", "ASCENSORES\nMIGUEL CLARO (2)", { fontSize: 9 })}
+      ${box(630, -1080, 210, 120, "#e2e8f0", "#475569", "EX ARCADE", { fontSize: 10 })}
+
+      ${box(90, -850, 750, 910, "#f1f5f9", "#334155", "")}
+      <polygon points="
+        ${-200+OX},${-810+OY} ${-130+OX},${-810+OY} ${-130+OX},${-740+OY}
+        ${90+OX},${-740+OY} ${90+OX},${60+OY} ${160+OX},${60+OY}
+        ${160+OX},${1120+OY} ${40+OX},${1120+OY} ${40+OX},${60+OY}
+        ${-200+OX},${60+OY}"
+        fill="#86efac" stroke="#16a34a" stroke-width="1.5" />
+      <text x="${-55+OX}" y="${-340+OY}" text-anchor="middle" font-size="15" font-weight="800" fill="#14532d" transform="rotate(-90 ${-55+OX} ${-340+OY})">ZONA VERDE</text>
+      <text x="${100+OX}" y="${590+OY}" text-anchor="middle" font-size="15" font-weight="800" fill="#14532d" transform="rotate(-90 ${100+OX} ${590+OY})">ZONA VERDE</text>
+
+      ${corridors([
+        [520, -960, 90, 1020], [90, -845, 430, 70], [610, -850, 80, 70]
+      ])}
+      ${box(-130, -920, 100, 180, "#fed7aa", "#ea580c", "CAFETERÍA\nCASTAÑO", { fontSize: 10 })}
+      ${box(-20, -920, 30, 180, "#bbf7d0", "#059669", "BAJADA SR CASTAÑO", { fontSize: 8, rotate: -90 })}
+      ${box(20, -920, 70, 180, "#e2e8f0", "#475569", "ENTRADA\nPRIMARIA\nCASTAÑO", { fontSize: 8.5 })}
+      ${box(-130, -740, 220, 60, "#e2e8f0", "#475569", "ENTRADA SECUNDARIA CASTAÑO", { fontSize: 9 })}
+      ${box(90, -920, 430, 70, "#ffedd5", "#ea580c", "MESAS COMEDOR CASTAÑO", { fontSize: 11 })}
+      ${box(-30, -890, 10, 150, "#475569", "#1e293b", "")}
+      ${box(10, -920, 10, 140, "#475569", "#1e293b", "")}
+      ${corridors([[-30, -920, 10, 30], [10, -780, 10, 40]])}
+      ${box(520, -890, 90, 40, "#fef08a", "#ca8a04", "ESCALERAS\nCONEXIÓN MC", { fontSize: 8.5 })}
+      ${box(610, -960, 250, 110, "#bbf7d0", "#059669", "BAJADA/SUBIDA SILLA DE RUEDAS\n(ACCESO NIVELADO MIGUEL CLARO)", { fontSize: 10 })}
+      ${box(200, -775, 210, 90, "#fef08a", "#ca8a04", "ESCALERA BAJADA A LAB Y SUBIDA", { fontSize: 10 })}
+      ${box(100, -685, 410, 575, "#ffe4e6", "#9f1239", "CARPA ESTUDIANTES", { fontSize: 14 })}
+      ${box(160, -100, 140, 160, "#fef08a", "#ca8a04", "ESCALERA CENTRAL\nSOLO SUBIDA", { fontSize: 10 })}
+      ${box(690, -850, 170, 80, "#e2e8f0", "#475569", "OFICINA", { fontSize: 10 })}
+      ${box(610, -770, 230, 130, "#dbeafe", "#2563eb", "SALA MARS-105", { fontSize: 12 })}
+      ${box(610, -639, 230, 110, "#dbeafe", "#2563eb", "SALA MARS-104", { fontSize: 12 })}
+      ${box(610, -529, 230, 110, "#dbeafe", "#2563eb", "SALA MARS-103", { fontSize: 12 })}
+      ${box(610, -419, 230, 110, "#dbeafe", "#2563eb", "SALA MARS-102", { fontSize: 12 })}
+      ${box(610, -314, 230, 110, "#dbeafe", "#2563eb", "SALA MARS-101", { fontSize: 12 })}
+      ${box(610, -204, 230, 130, "#e0e7ff", "#4338ca", "BAÑO HOMBRES", { fontSize: 11 })}
+      ${box(610, -72, 230, 130, "#e0e7ff", "#4338ca", "BAÑO MUJERES", { fontSize: 11 })}
+
+      ${box(160, 60, 600, 1060, "#f1f5f9", "#334155", "")}
+      ${corridors([
+        [160, 60, 450, 80], [160, 140, 100, 750], [260, 800, 370, 70],
+        [520, 870, 80, 180], [630, 910, 100, 80], [590, 600, 40, 200],
+        [260, 240, 220, 30], [450, 240, 30, 50], [480, 260, 280, 30],
+        [575, 230, 170, 30], [620, 200, 340, 30]
+      ])}
+      ${box(260, 170, 190, 70, "#e2e8f0", "#475569", "SALIDA DE LABORATORIOS\n(SOLO SALIDA)", { fontSize: 9.5 })}
+      ${box(450, 170, 30, 60, "#475569", "#1e293b", "")}
+      ${box(480, 180, 80, 80, "#e2e8f0", "#475569", "SALA", { fontSize: 9.5 })}
+      ${box(260, 270, 190, 30, "#475569", "#1e293b", "")}
+      ${box(560, 190, 400, 10, "#475569", "#1e293b", "")}
+      ${box(260, 300, 500, 300, "#dbeafe", "#2563eb", "SALA DE CONSULTAS", { fontSize: 15 })}
+      ${box(260, 600, 190, 120, "#e0e7ff", "#4338ca", "SALA DE PROFESORES", { fontSize: 11 })}
+      ${box(260, 720, 190, 70, "#dcfce7", "#15803d", "ENFERMERÍA", { fontSize: 11 })}
+      ${box(460, 600, 120, 190, "#fef08a", "#ca8a04", "ESCALERAS\nGRANDES\nBAJADA A -1", { fontSize: 10 })}
+      ${box(630, 600, 130, 70, "#fef08a", "#ca8a04", "ESCALERAS\nSOLO SUBIDA", { fontSize: 9.5 })}
+      ${box(640, 680, 110, 170, "#fed7aa", "#ea580c", "CAFETERÍA\nENTRADA\nMANUEL MONTT", { fontSize: 10 })}
+      ${box(760, 240, 170, 380, "#fef08a", "#ca8a04", "ESCALERA BAJADA", { fontSize: 10 })}
+      ${box(760, 670, 200, 10, "#475569", "#1e293b", "")}
+      ${box(960, 190, 410, 490, "#ffe4e6", "#9f1239", "CARPA ESTUDIANTES", { fontSize: 16 })}
+      ${box(160, 890, 290, 230, "#e0e7ff", "#4338ca", "OFICINAS (SALUD MENTAL Y MÁS)", { fontSize: 11 })}
+      ${box(450, 880, 70, 120, "#fef08a", "#ca8a04", "ESCALERA\nBAJADA Y\nSUBIDA", { fontSize: 9 })}
+      ${box(450, 1000, 70, 90, "#e2e8f0", "#475569", "MESÓN", { fontSize: 10 })}
+      ${box(630, 870, 130, 40, "#bbf7d0", "#059669", "BAJADA SILLA\nDE RUEDAS", { fontSize: 9 })}
+      ${box(730, 910, 30, 80, "#bbf7d0", "#059669", "2\nASC", { fontSize: 9 })}
+      ${box(660, 990, 90, 100, "#dbeafe", "#2563eb", "SALA\nDE\nAYUDA", { fontSize: 10 })}
+      ${box(520, 1045, 140, 30, "#bbf7d0", "#059669", "TORNIQUETES", { fontSize: 9.5 })}
+      ${box(490, 1100, 220, 20, "#facc15", "#ca8a04", "ENTRADA MANUEL MONTT", { fontSize: 10 })}
+    `;
+
+  } else if (currentFloor === "P2_MM_CEN") {
+    const OX = 800, OY = 1160;
+    const { corridors, box } = makeHelpers(OX, OY);
+    html += `
+      ${box(40, -200, 720, 840, "#f1f5f9", "#334155", "")}
+
+      ${corridors([
+        [40, 560, 220, 80],
+        [260, 580, 350, 60],
+        [610, 560, 110, 80],
+        [40, -200, 40, 760],
+        [550, 240, 60, 340],
+        [40, -270, 520, 70],
+        [360, -910, 80, 640],
+        [40, -960, 320, 120],
+        [-260, -840, 340, 80],
+        [-640, -840, 340, 80]
+      ])}
+
+      ${box(-200, -790, 230, 30, "#fef3c7", "#d97706", "IMPRESORAS", { fontSize: 9.5 })}
+      ${box(-300, -840, 40, 80, "#fef08a", "#ca8a04", "ESC", { fontSize: 8.5 })}
+
+      ${box(-750, -840, 110, 80, "#e2e8f0", "#475569", "OFICINA\nMATERIALES", { fontSize: 9 })}
+      ${box(-640, -960, 140, 120, "#dbeafe", "#2563eb", "SALA MALI-210", { fontSize: 11 })}
+      ${box(-500, -960, 140, 120, "#dbeafe", "#2563eb", "SALA MALI-209", { fontSize: 11 })}
+      ${box(-360, -960, 100, 120, "#e0e7ff", "#4338ca", "OFICINA\nINFORMÁTICA", { fontSize: 9.5 })}
+      ${box(-260, -960, 300, 120, "#dbeafe", "#2563eb", "SALA MALI-208", { fontSize: 12 })}
+
+      ${box(50, -1080, 300, 120, "#dbeafe", "#2563eb", "SALA MALI-207", { fontSize: 12 })}
+      ${box(150, -840, 120, 130, "#fef08a", "#ca8a04", "ESCALERAS\nSUBIDA Y BAJADA\nCASTAÑO", { fontSize: 9 })}
+      ${box(440, -910, 120, 80, "#dbeafe", "#2563eb", "SALA MALI-206", { fontSize: 11 })}
+      ${box(440, -830, 120, 80, "#dbeafe", "#2563eb", "SALA MALI-205", { fontSize: 11 })}
+      ${box(440, -750, 120, 80, "#dbeafe", "#2563eb", "SALA MALI-204", { fontSize: 11 })}
+      ${box(440, -670, 120, 80, "#dbeafe", "#2563eb", "SALA MALI-203", { fontSize: 11 })}
+      ${box(440, -590, 120, 80, "#dbeafe", "#2563eb", "SALA MALI-202", { fontSize: 11 })}
+      ${box(440, -510, 120, 80, "#dbeafe", "#2563eb", "SALA MALI-201", { fontSize: 11 })}
+      ${box(440, -430, 120, 80, "#e0e7ff", "#4338ca", "BAÑO HOMBRES\n2DO PISO", { fontSize: 9.5 })}
+      ${box(440, -350, 120, 80, "#e0e7ff", "#4338ca", "BAÑO MUJERES\n2DO PISO", { fontSize: 9.5 })}
+
+      ${box(120, -400, 120, 130, "#fef08a", "#ca8a04", "ESCALERAS\nSUBIDA Y BAJADA\nED. CENTRAL", { fontSize: 9 })}
+
+      ${box(80, -200, 680, 440, "#dbeafe", "#2563eb", "BIBLIOTECA", { fontSize: 18 })}
+      ${box(520, 180, 120, 60, "#facc15", "#ca8a04", "ENTRADA BIBLIOTECA\nMANUEL MONTT", { fontSize: 8.5 })}
+      ${box(80, 110, 22, 120, "#facc15", "#ca8a04", "ENTRADA\nCENTRAL", { fontSize: 8, rotate: 90 })}
+
+      ${box(80, 240, 180, 320, "#e0e7ff", "#4338ca", "OFICINAS\nMANUEL MONTT\nPISO 2", { fontSize: 10 })}
+      ${box(80, 430, 20, 60, "#facc15", "#ca8a04", "", { fontSize: 8 })}
+      ${box(610, 240, 110, 80, "#fef08a", "#ca8a04", "ESCALERA\nCAFETERÍA MM", { fontSize: 8.5 })}
+      ${box(610, 320, 110, 80, "#dbeafe", "#2563eb", "SALA MNSR-203", { fontSize: 10.5 })}
+      ${box(610, 400, 110, 80, "#dbeafe", "#2563eb", "SALA MNSR-202", { fontSize: 10.5 })}
+      ${box(610, 480, 110, 80, "#dbeafe", "#2563eb", "SALA MNSR-201", { fontSize: 10.5 })}
+      ${box(720, 560, 60, 80, "#bbf7d0", "#059669", "ASC\nMM (2)", { fontSize: 9 })}
+      ${box(280, 640, 80, 110, "#fef08a", "#ca8a04", "ESCALERA\nENTRADA\nM. MONTT", { fontSize: 9 })}
+    `;
+
+  } else if (currentFloor === "P2_MC") {
+    const { corridors, box } = makeHelpers(0, 0);
+    html += `
+      ${box(90, 10, 680, 1040, "#f1f5f9", "#334155", "")}
+      ${corridors([
+        [270, 25, 180, 90],
+        [110, 105, 460, 60],
+        [110, 165, 110, 795],
+        [220, 920, 110, 40],
+        [270, 950, 300, 90]
+      ])}
+      ${box(90, 10, 180, 90, "#fef08a", "#ca8a04", "ESCALERA ENTRADA\nMIGUEL CLARO", { fontSize: 10 })}
+      ${box(460, 10, 310, 60, "#e2e8f0", "#475569", "")}
+      ${box(570, 70, 200, 130, "#e0e7ff", "#4338ca", "BAÑO MUJERES", { fontSize: 11 })}
+      ${box(220, 200, 550, 180, "#dbeafe", "#2563eb", "MCSR-204", { fontSize: 15 })}
+      ${box(220, 380, 550, 180, "#dbeafe", "#2563eb", "MCSR-203", { fontSize: 15 })}
+      ${box(220, 560, 550, 180, "#dbeafe", "#2563eb", "MCSR-202", { fontSize: 15 })}
+      ${box(220, 740, 550, 180, "#dbeafe", "#2563eb", "MCSR-201", { fontSize: 15 })}
+      ${box(330, 920, 240, 30, "#bbf7d0", "#059669", "ASCENSORES (HAY 2)", { fontSize: 9.5 })}
+      ${box(90, 960, 180, 90, "#fef08a", "#ca8a04", "ESCALERA CONEXIÓN\nEDIFICIO CENTRAL", { fontSize: 9.5 })}
+      ${box(570, 920, 200, 130, "#e0e7ff", "#4338ca", "BAÑO HOMBRES", { fontSize: 11 })}
+    `;
+
+  } else if (currentFloor === "P3_MM_CEN") {
+    const OX = 800, OY = 1160;
+    const { corridors, box } = makeHelpers(OX, OY);
+    html += `
+      ${box(140, -200, 620, 840, "#f1f5f9", "#334155", "")}
+
+      ${corridors([
+        [260, 580, 350, 60],
+        [610, 560, 110, 80],
+        [550, 240, 60, 340],
+        [140, -270, 420, 70],
+        [360, -910, 80, 640],
+        [40, -960, 320, 120]
+      ])}
+
+      ${box(-170, -960, 210, 120, "#fef3c7", "#d97706", "SALA DE COMPUTADORES\nPARA IMPRIMIR", { fontSize: 9.5 })}
+      ${box(50, -1080, 300, 120, "#dbeafe", "#2563eb", "SALA MALI-307", { fontSize: 12 })}
+      ${box(150, -840, 120, 130, "#fef08a", "#ca8a04", "ESCALERAS\nSUBIDA Y BAJADA\nCASTAÑO", { fontSize: 9 })}
+
+      ${box(440, -910, 120, 80, "#dbeafe", "#2563eb", "SALA MALI-306", { fontSize: 11 })}
+      ${box(440, -830, 120, 80, "#dbeafe", "#2563eb", "SALA MALI-305", { fontSize: 11 })}
+      ${box(440, -750, 120, 80, "#dbeafe", "#2563eb", "SALA MALI-304", { fontSize: 11 })}
+      ${box(440, -670, 120, 80, "#dbeafe", "#2563eb", "SALA MALI-303", { fontSize: 11 })}
+      ${box(440, -590, 120, 80, "#dbeafe", "#2563eb", "SALA MALI-302", { fontSize: 11 })}
+      ${box(440, -510, 120, 80, "#dbeafe", "#2563eb", "SALA MALI-301", { fontSize: 11 })}
+      ${box(440, -430, 120, 80, "#e0e7ff", "#4338ca", "BAÑO HOMBRES\n3ER PISO", { fontSize: 9.5 })}
+      ${box(440, -350, 120, 80, "#e0e7ff", "#4338ca", "BAÑO MUJERES\n3ER PISO", { fontSize: 9.5 })}
+
+      ${box(200, -400, 120, 130, "#fef08a", "#ca8a04", "ESCALERAS\nSUBIDA Y BAJADA\nED. CENTRAL", { fontSize: 9 })}
+
+      ${box(140, -200, 120, 840, "#cbd5e1", "#475569", "OFICINAS PISO 3\n(SIN PASO)", { fontSize: 9.5 })}
+      ${box(260, -200, 500, 440, "#e2e8f0", "#475569", "BIBLIOTECA\n(SIN ACCESO EN PISO 3)", { fontSize: 14, color: "#475569" })}
+
+      ${box(610, 240, 110, 80, "#fef08a", "#ca8a04", "ESCALERA\nCAFETERÍA MM", { fontSize: 8.5 })}
+      ${box(610, 320, 110, 80, "#dbeafe", "#2563eb", "SALA MNSR-303", { fontSize: 10.5 })}
+      ${box(610, 400, 110, 80, "#dbeafe", "#2563eb", "SALA MNSR-302", { fontSize: 10.5 })}
+      ${box(610, 480, 110, 80, "#dbeafe", "#2563eb", "SALA MNSR-301", { fontSize: 10.5 })}
+      ${box(720, 560, 60, 80, "#bbf7d0", "#059669", "ASC\nMM (2)", { fontSize: 9 })}
+      ${box(280, 640, 80, 110, "#fef08a", "#ca8a04", "ESCALERA\nENTRADA\nM. MONTT", { fontSize: 9 })}
+    `;
+
+  } else if (currentFloor === "P3_MC" || currentFloor === "P4_MC" || currentFloor === "P5_MC") {
+    const { corridors, box } = makeHelpers(0, 0);
+    const pisoNum = currentFloor === "P3_MC" ? 3 : (currentFloor === "P4_MC" ? 4 : 5);
+    const totalH = pisoNum === 3 ? 1070 : (pisoNum === 4 ? 1100 : 1080);
+    const yEscS  = pisoNum === 3 ? 1100 : (pisoNum === 4 ? 1130 : 1110);
+    const yPasS  = pisoNum === 3 ? 1115 : (pisoNum === 4 ? 1160 : 1140);
+    const yAsc   = pisoNum === 3 ? 1010 : (pisoNum === 4 ? 1010 : 1020);
+    const hAsc   = pisoNum === 4 ? 120 : 90;
+    const hPasV  = pisoNum === 3 ? 920 : (pisoNum === 4 ? 965 : 945);
+
+    html += `
+      ${box(120, 120, 600, totalH, "#f1f5f9", "#334155", "")}
+      ${corridors([
+        [260, 135, 320, 60],
+        [320, 195, 200, hPasV],
+        [260, yPasS, 320, 60]
+      ])}
+      ${box(120, 120, 140, 90, "#fef08a", "#ca8a04", "ESCALERAS SUBIDA\nLADO ENTRADA M.C", { fontSize: 8.5 })}
+      ${box(580, 120, 140, 90, "#e0e7ff", "#4338ca", "BAÑO MUJERES", { fontSize: 10 })}
+
+      ${box(120, 210, 200, 200, "#dbeafe", "#2563eb", `MCSR-${pisoNum}07`, { fontSize: 13 })}
+      ${box(520, 210, 200, 200, "#dbeafe", "#2563eb", `MCSR-${pisoNum}08`, { fontSize: 13 })}
+      ${box(120, 410, 200, 200, "#dbeafe", "#2563eb", `MCSR-${pisoNum}05`, { fontSize: 13 })}
+      ${box(520, 410, 200, 200, "#dbeafe", "#2563eb", `MCSR-${pisoNum}06`, { fontSize: 13 })}
+      ${box(120, 610, 200, 200, "#dbeafe", "#2563eb", `MCSR-${pisoNum}03`, { fontSize: 13 })}
+      ${box(520, 610, 200, 200, "#dbeafe", "#2563eb", `MCSR-${pisoNum}04`, { fontSize: 13 })}
+      ${box(120, 810, 200, 200, "#dbeafe", "#2563eb", `MCSR-${pisoNum}01`, { fontSize: 13 })}
+      ${box(520, 810, 200, 200, "#dbeafe", "#2563eb", `MCSR-${pisoNum}02`, { fontSize: 13 })}
+
+      ${box(520, yAsc, 120, hAsc, "#bbf7d0", "#059669", "ASCENSORES\nMIGUEL CLARO", { fontSize: 9 })}
+      ${box(120, yEscS, 140, 90, "#fef08a", "#ca8a04", "ESCALERAS SUBIDA\nLADO ED CENTRAL", { fontSize: 8.5 })}
+      ${box(580, yEscS, 140, 90, "#e0e7ff", "#4338ca", "BAÑO HOMBRES", { fontSize: 10 })}
+    `;
+
+  } else if (currentFloor === "P4_MM" || currentFloor === "P5_MM") {
+    const { corridors, box } = makeHelpers(0, 0);
+    const pisoNum = currentFloor === "P4_MM" ? 4 : 5;
+    const pasillos = pisoNum === 4
+      ? [[260, 580, 350, 60], [610, 560, 110, 80], [550, 240, 60, 340], [260, 180, 460, 60], [260, 240, 290, 60]]
+      : [[260, 580, 350, 60], [610, 560, 110, 80], [550, 240, 60, 340], [320, 180, 400, 60]];
+
+    html += `
+      ${corridors(pasillos)}
+      ${pisoNum === 4 ? box(160, 180, 100, 145, "#e0e7ff", "#4338ca", "OFICINA AYUDA\nESTUDIANTES", { fontSize: 9 }) : ""}
+      ${box(320, 70, 100, 110, "#dbeafe", "#2563eb", `MNSR-${pisoNum}08`, { fontSize: 11 })}
+      ${box(420, 70, 100, 110, "#dbeafe", "#2563eb", `MNSR-${pisoNum}07`, { fontSize: 11 })}
+      ${box(520, 70, 100, 110, "#dbeafe", "#2563eb", `MNSR-${pisoNum}06`, { fontSize: 11 })}
+      ${box(620, 70, 100, 110, "#dbeafe", "#2563eb", `MNSR-${pisoNum}05`, { fontSize: 11 })}
+      ${box(720, 170, 110, 80, "#dbeafe", "#2563eb", `MNSR-${pisoNum}04`, { fontSize: 11 })}
+
+      ${box(610, 240, 110, 80, "#fef08a", "#ca8a04", "ESCALERA\nCAFETERÍA MM", { fontSize: 8.5 })}
+      ${box(610, 320, 110, 80, "#dbeafe", "#2563eb", `MNSR-${pisoNum}03`, { fontSize: 10.5 })}
+      ${box(610, 400, 110, 80, "#dbeafe", "#2563eb", `MNSR-${pisoNum}02`, { fontSize: 10.5 })}
+      ${box(610, 480, 110, 80, "#dbeafe", "#2563eb", `MNSR-${pisoNum}01`, { fontSize: 10.5 })}
+      ${box(720, 560, 60, 80, "#bbf7d0", "#059669", "ASC\nMM (2)", { fontSize: 9 })}
+      ${box(280, 640, 80, 110, "#fef08a", "#ca8a04", "ESCALERA\nENTRADA\nM. MONTT", { fontSize: 9 })}
+    `;
+
+  } else if (currentFloor === "M1_MM") {
+    const { corridors, box } = makeHelpers(0, 0);
+    html += `
+      ${box(200, 380, 440, 660, "#f1f5f9", "#334155", "")}
+      ${corridors([
+        [250, 425, 90, 90], [340, 425, 140, 50], [390, 380, 70, 45],
+        [410, 475, 70, 565], [480, 860, 70, 90], [200, 755, 210, 45]
+      ])}
+      ${box(200, 150, 440, 230, "#dbeafe", "#2563eb", "AUDITORIO MANUEL MONTT", { fontSize: 15 })}
+      ${box(370, 360, 120, 20, "#facc15", "#ca8a04", "ENTRADA AUDITORIO", { fontSize: 8.5 })}
+      ${box(480, 380, 160, 120, "#dbeafe", "#2563eb", "SALA MNSR-104", { fontSize: 12 })}
+      ${box(480, 500, 160, 120, "#dbeafe", "#2563eb", "SALA MNSR-103", { fontSize: 12 })}
+      ${box(480, 620, 160, 120, "#dbeafe", "#2563eb", "SALA MNSR-102", { fontSize: 12 })}
+      ${box(480, 740, 160, 120, "#dbeafe", "#2563eb", "SALA MNSR-101", { fontSize: 12 })}
+      ${box(200, 515, 190, 240, "#fef08a", "#ca8a04", "ESCALERAS GRANDES\nSUBIDA A PISO 1", { fontSize: 11 })}
+      ${box(200, 800, 130, 240, "#fef08a", "#ca8a04", "ESCALERAS BAJADA\nY SUBIDA", { fontSize: 10 })}
+      ${box(550, 860, 90, 90, "#bbf7d0", "#059669", "ASCENSORES", { fontSize: 10 })}
+      ${box(480, 950, 160, 90, "#e0e7ff", "#4338ca", "BAÑOS -1", { fontSize: 12 })}
+    `;
+
+  } else if (currentFloor === "M1_CEN") {
+    const { corridors, box } = makeHelpers(0, 0);
+    html += `
+      ${box(70, 160, 650, 915, "#f1f5f9", "#334155", "")}
+      ${corridors([
+        [200, 310, 60, 90], [260, 310, 300, 90], [465, 400, 85, 260],
+        [465, 660, 85, 415], [550, 807.5, 30, 267.5]
+      ])}
+      ${box(70, 160, 220, 150, "#e0e7ff", "#4338ca", "BAÑOS LABORATORIOS", { fontSize: 11 })}
+      ${box(290, 160, 220, 150, "#e2e8f0", "#475569", "SALA DE MATERIALES\nLABORATORIO", { fontSize: 11 })}
+      ${box(510, 160, 210, 150, "#e2e8f0", "#475569", "BODEGA", { fontSize: 11 })}
+      ${box(70, 310, 100, 90, "#e2e8f0", "#475569", "SALA", { fontSize: 10 })}
+      ${box(560, 310, 160, 90, "#e0e7ff", "#4338ca", "OFICINA PROFESOR", { fontSize: 10 })}
+      ${box(70, 400, 220, 130, "#fef08a", "#ca8a04", "ESCALERAS SUBIDA\n(SOLO ESCALERAS)", { fontSize: 11 })}
+      ${box(290, 400, 160, 135, "#dbeafe", "#2563eb", "MALL-TESTING1", { fontSize: 11 })}
+      ${box(290, 535, 160, 135, "#dbeafe", "#2563eb", "MALL-TESTING2", { fontSize: 11 })}
+      ${box(290, 670, 160, 135, "#dbeafe", "#2563eb", "MALL-TESTING3", { fontSize: 11 })}
+      ${box(290, 805, 180, 135, "#dbeafe", "#2563eb", "MALL-TESTING4", { fontSize: 11 })}
+      ${box(290, 940, 180, 135, "#dbeafe", "#2563eb", "MALL-TESTING5", { fontSize: 11 })}
+      ${box(560, 400, 160, 135, "#dbeafe", "#2563eb", "MALL-TESTING6", { fontSize: 11 })}
+      ${box(560, 535, 160, 135, "#dbeafe", "#2563eb", "MALL-TESTING7", { fontSize: 11 })}
+      ${box(560, 670, 160, 135, "#dbeafe", "#2563eb", "MALL-TESTING8", { fontSize: 11 })}
+      ${box(580, 805, 140, 135, "#dbeafe", "#2563eb", "MALL-TESTING9", { fontSize: 11 })}
+      ${box(580, 940, 140, 135, "#dbeafe", "#2563eb", "MALL-TESTING10", { fontSize: 11 })}
+    `;
+
+  } else if (currentFloor === "M1_MC") {
+    const { corridors, box } = makeHelpers(0, 0);
+    html += `
+      ${box(90, 10, 680, 1040, "#f1f5f9", "#334155", "")}
+      ${corridors([
+        [270, 25, 180, 90], [110, 105, 460, 60], [110, 165, 110, 795],
+        [220, 920, 110, 40], [270, 950, 300, 90]
+      ])}
+      ${box(90, 10, 180, 90, "#fef08a", "#ca8a04", "ESCALERA ENTRADA\nMIGUEL CLARO", { fontSize: 10 })}
+      ${box(460, 10, 310, 60, "#e2e8f0", "#475569", "")}
+      ${box(570, 70, 200, 130, "#e0e7ff", "#4338ca", "BAÑO MUJERES", { fontSize: 11 })}
+      ${box(220, 200, 550, 180, "#dbeafe", "#2563eb", "MCSR-Y04", { fontSize: 15 })}
+      ${box(220, 380, 550, 180, "#dbeafe", "#2563eb", "MCSR-Y03", { fontSize: 15 })}
+      ${box(220, 560, 550, 180, "#dbeafe", "#2563eb", "MCSR-Y02", { fontSize: 15 })}
+      ${box(220, 740, 550, 180, "#dbeafe", "#2563eb", "MCSR-Y01", { fontSize: 15 })}
+      ${box(330, 920, 240, 30, "#bbf7d0", "#059669", "ASCENSORES (HAY 2)", { fontSize: 9.5 })}
+      ${box(90, 960, 180, 90, "#fef08a", "#ca8a04", "ESCALERA CONEXIÓN\nEDIFICIO CENTRAL", { fontSize: 9.5 })}
+      ${box(570, 920, 200, 130, "#e0e7ff", "#4338ca", "BAÑO HOMBRES", { fontSize: 11 })}
+    `;
+  }
+
+  SALAS.filter(s => s.piso === currentFloor).forEach(s => {
+    const isTarget = selectedSala && selectedSala.codigo === s.codigo;
+    html += `
+      <g style="cursor:pointer;" onclick="chooseSala('${s.codigo}')">
+        <circle cx="${s.x}" cy="${s.y}" r="${isTarget ? 10 : 6}"
+                fill="${isTarget ? '#dc2626' : '#2563eb'}" stroke="#ffffff" stroke-width="2" />
+      </g>
+    `;
+  });
+
+  const pts = routeByFloor[currentFloor] || [];
+  if (pts.length > 1) {
+    const ptsStr = pts.map(p => p.join(",")).join(" ");
+    const start = pts[0];
+    const end = pts[pts.length - 1];
+    html += `
+      <polyline points="${ptsStr}" fill="none" stroke="${routeColor}" stroke-width="7"
+                stroke-linecap="square" stroke-linejoin="miter"
+                class="animated-route" marker-end="url(#arrowHead)" />
+      <circle cx="${start[0]}" cy="${start[1]}" r="9" fill="${routeColor}" stroke="#fff" stroke-width="2.5" />
+      <circle cx="${end[0]}" cy="${end[1]}" r="11" fill="${routeColor}" stroke="#fff" stroke-width="3" />
+    `;
+  }
+
+  svg.innerHTML = html;
+}
+
+renderMap();
+</script>
+</body>
+</html>
